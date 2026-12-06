@@ -302,21 +302,20 @@ $(LIST)fr_missing_tlfi: $(BUILDDIR)/fr-en.enwikt.txt.bz2 $(BUILDDIR)/fr-en.enwik
 >   mv $@.wiki $@
 
 $(LIST)es_missing_drae: $(BUILDDIR)/es-en.enwikt.allforms.csv
->   echo "Making $@..."
+>   @echo "Making $@..."
 >   DEST="User:JeffDoozan/lists/es_missing_drae"
 >   SUMMARY="DRAE entries missing from Wiktionary"
 >
 >   $(GETIGNORE) "$$DEST" > $@.ignore
 >
 >   $(LIST_MISSING_DRAE) \
->       --min-use 2000 \
->       --wikt $(BUILDDIR)/es-en.enwikt.allforms.csv \
->       --drae $(DRAEDATA)/drae.allforms.csv \
+>       --min-use 1800 \
+>       --wiki-forms $(BUILDDIR)/es-en.enwikt.allforms.csv \
+>       --wiki-data $(BUILDDIR)/es-en.enwikt.data \
 >       --drae-links $(DRAEDATA)/drae.links \
->       --wordlist $(DRAEDATA)/drae.data \
+>       --drae-data $(DRAEDATA)/drae.data \
 >       --freq $(DRAEDATA)/drae.freq.csv \
 >       --counts $(DRAEDATA)/drae.txt \
->       --forced-forms $(DRAEDATA)/patterns.csv \
 >       --ignore $@.ignore \
 >       > $@.wiki.base
 >
