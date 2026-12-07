@@ -16,7 +16,7 @@ class WikiByLanguage(BaseHandler):
 
     _indextype = namedtuple("index_items", [ "link", "errors" ])
 
-    def format_entry(self, entry, prev_entry):
+    def format_entry(self, entry, prev_entry, section_lines):
         e = entry
         line = f": [[{e.page}#{e.language}|{e.page}:{e.section}]]"
 
