@@ -65,7 +65,7 @@ class RqTemplateFixer():
         self._log.append(("autofix_" + code, page, details))
 
     def warn(self, code, page, details=None):
-        #print(code, page, details)
+        print(code, page, details)
         self._log.append((code, page, details))
 
     def process(self, page_text, page, summary=None, options=None):
@@ -103,7 +103,7 @@ class RqTemplateFixer():
         unhandled = [i for i in invokes if i not in ALLOWED_INVOKE]
         if unhandled:
             self.warn("unhandled_invoke", page, "; ".join(sorted(unhandled)))
-            #print("Unhandled module call to", [i for i in invokes if i not in ALLOWED_INVOKE])
+            print(page, "Unhandled module call to", unhandled)
             return page_text if summary is not None else []
 
         quote_invokes = len([i for i in invokes if i == "quote"])
@@ -229,8 +229,12 @@ class RqTemplateFixer():
         if str(t) != stripped:
 
             if any(get_target(clean_name(t)) in self.CONVERTABLE_TEMPLATES for t in wiki.ifilter_templates()):
-                self.warn("text_outside_template", page, stripped.replace(str(t), "", 1))
-                return
+                if len([t for t in wiki.ifilter_templates() if get_target(clean_name(t)) in self.CONVERTABLE_TEMPLATES]) > 1:
+                    self.warn("multiple_reference_templates", page, stripped.replace(str(t), "", 1))
+                    return
+                else:
+                    self.warn("text_outside_template", page, stripped.replace(str(t), "", 1))
+                    #return
             else:
                 self.warn("no_convertable_template", page, t_name)
                 return
@@ -251,8 +255,8 @@ class RqTemplateFixer():
             return
 
         # Strip HTML comment wrapped line breaks before and after | in {{# expressions
-        escaped = re.sub(r"\s*≺!--[-]*\s*\n(\s*[-]*--≻)(⌇|⎬⎬)", lambda m: f"\n{len(m.group(1))*' '}{m.group(2)}", escaped)
-        escaped = re.sub(r"⌇\s*≺!--[-]*\s*\n(\s*[-]*--≻)", lambda m: f"⌇\n{len(m.group(1))*' '}", escaped)
+        escaped = re.sub( r"\s*≺!--+\s*\n(\s*[-]*--≻)(⌇|⎬⎬)", lambda m: f"\n{len(m.group(1))*' '}{m.group(2)}", escaped)
+        escaped = re.sub(r"⌇\s*≺!--+\s*\n(\s*[-]*--≻)", lambda m: f"⌇\n{len(m.group(1))*' '}", escaped)
 
         wiki = mwparser.parse(escaped)
         try:
@@ -313,7 +317,7 @@ class RqTemplateFixer():
 
         # stip instead handling
         strip_instead = False
-        if strip_insead:
+        if strip_instead:
             #text = page_text
             if text.count("{{{instead") > 1:
                 self.warn("complex_instead", page)
@@ -358,17 +362,27 @@ class RqTemplateFixer():
 
 
         # cleanup overzealous line break handling
+        #for p in t.params:
+        #    m = re.search(r"^<!--[-]*\s*\n(\s*)[-]*-->", str(p.name), flags=re.DOTALL)
+        #    if m:
+        #        p.name = str(p.name).replace(m.group(0), "")
+        #        p.value = str(p.value) + "\n"
+#
+#            m = re.search(r"<!--[-]*\s*(\n\s*)[-]*-->$", str(p.value), flags=re.DOTALL)
+#            if m:
+#                spaces = re.sub(r"[^\r\n\t ]+", " ", m.group(1))
+#                p.value = str(p.value).replace(m.group(0), spaces)
+
+
+        # cleanup overzealous line break handling
         for p in t.params:
-            m = re.search(r"<!--[-]*\s*\n(\s*)[-]*-->", str(p.name), flags=re.DOTALL)
+            m = re.search(r"^<!--[-]*\s*\n(\s*)[-]*-->", str(p.name), flags=re.DOTALL)
             if m:
                 p.name = str(p.name).replace(m.group(0), "")
                 p.value = str(p.value) + "\n"
 
-            m = re.search(r"<!--[-]*\s*(\n\s*)[-]*-->$", str(p.value), flags=re.DOTALL)
-            if m:
-                spaces = re.sub(r"[^\r\n\t ]+", " ", m.group(1))
-                p.value = str(p.value).replace(m.group(0), spaces)
-
+            p.name = re.sub(r"<!--+\s*\n(\s*)-+->", lambda m: f"\n{len(m.group(1))*' '}", str(p.name), flags=re.DOTALL)
+            p.value = re.sub(r"<!--+\s*\n(\s*)-+->\s*$", lambda m: f"\n{len(m.group(1))*' '}", str(p.value), flags=re.DOTALL)
 
 
         # cleanup escaping in urls
@@ -388,12 +402,12 @@ class RqTemplateFixer():
             return page_text
 
 
-        propagate_params = []
+        copy_params = []
         remove_params = []
         for p in t.params:
             name = clean_name(p)
             if re.match(fr"^⎨⎨⎨\s*{name}\s*[⌇]?\s*⎬⎬⎬$", p.value.strip()):
-                propagate_params.append(name)
+                copy_params.append(name)
                 remove_params.append(name)
 
 
@@ -403,7 +417,7 @@ class RqTemplateFixer():
         for k in ["page", "pages"]:
             if k in parsed_params:
                 param = get_param(t, k)
-                print("get_syns", param)
+                #print("get_syns", param)
                 res = self.get_synonyms(param.value.strip())
                 if res:
                     syns, default = res
@@ -416,6 +430,8 @@ class RqTemplateFixer():
 
 
         if pageparams:
+
+
             # using pageparams= implies "page" and "pages", so no need to include them
             for k in ["page", "pages"]:
                 if k in pageparams:
@@ -425,14 +441,23 @@ class RqTemplateFixer():
             if not pageparams:
                 pageparams = ["page"]
 
+                for k in ["page", "pages"]:
+                    if k in parsed_params and k not in copy_params:
+                        self.warn("complex_pageparam_syn", page, k)
+                        for m in pageparams:
+                            if m not in copy_params:
+                                copy_params.append(m)
+                        pageparams = []
+                        break
+
             else:
                 for k in pageparams_src + pageparams:
-                    # only "page" and "pages" can have complex values, everything else should be not declared or a simple propagate
-                    if k in parsed_params and k not in propagate_params and k not in [ "page", "pages" ]:
+                    # only "page" and "pages" can have complex values, everything else should be not declared or a simple copy
+                    if k in parsed_params and k not in copy_params and k not in [ "page", "pages" ]:
                         self.warn("page_syn_has_other_use", page, k)
                         return page_text
-                    if k in propagate_params:
-                        propagate_params.remove(k)
+                    if k in copy_params:
+                        copy_params.remove(k)
                         if k not in remove_params:
                             remove_params.append(k)
 
@@ -447,14 +472,14 @@ class RqTemplateFixer():
                 continue
 
             # Simple pass-through, delete it and let the auto propagation handle it
-            if k in propagate_params:
-                propagate_params.remove(k)
+            if k in copy_params:
+                copy_params.remove(k)
 
             # handle textparams= if it's a list of synonyms
             else:
                 param = get_param(t, k)
                 #print([k, t.get(k).value.strip()])
-                print("get_syns", param)
+                #print("get_syns", param)
                 res = self.get_synonyms(param.value.strip())
                 if res is None:
                     #print(param)
@@ -464,28 +489,28 @@ class RqTemplateFixer():
                 if res:
                     textparams, default = res
 
-                    # "text" and "passage" are automatically propagated
+                    # "text" and "passage" are automatically copied
                     for k in ["text", "passage"]:
                         if k in textparams:
                             textparams.remove(k)
-                        if k in propagate_params:
-                            propagate_params.remove(k)
+                        if k in copy_params:
+                            copy_params.remove(k)
                         if k not in remove_params:
                             remove_params.append(k)
 
-                    # any synonyms in textparams don't need to be included in propagateparams
+                    # any synonyms in textparams don't need to be included in copyparams
                     for k in textparams:
 
                         # only generate pageparams= if it will a synonym other than "page" and "pages"
                         if k in parsed_params:
 
-                            # only "passage" or "text" can have complex values, everything else should be not declared or a simple propagate
-                            if k in parsed_params and k not in propagate_params and k not in ["passage", "text"]:
+                            # only "passage" or "text" can have complex values, everything else should be not declared or a simple copy
+                            if k in parsed_params and k not in copy_params and k not in ["passage", "text"]:
                                 self.warn("text_syn_has_other_use", page, k)
                                 return page_text
 
-                            if k in propagate_params:
-                                propagate_params.remove(k)
+                            if k in copy_params:
+                                copy_params.remove(k)
                             if k not in remove_params:
                                 remove_params.append(k)
 
@@ -503,7 +528,7 @@ class RqTemplateFixer():
                     replace_param = p
                     break
 
-            name = "textparam" + sep_before_eq
+            name = "textalias" + sep_before_eq
             value = sep_after_eq + ",".join(textparams)
 
             if replace_param:
@@ -534,7 +559,7 @@ class RqTemplateFixer():
             #print("REMOVEPARAM", remove_params)
 
 
-            name = "pageparam" + sep_before_eq
+            name = "pagealias" + sep_before_eq
             value = sep_after_eq + ",".join(pageparams)
 
             if replace_param:
@@ -560,29 +585,29 @@ class RqTemplateFixer():
             assert found, k
 
 
-        # remove the propagated params
+        # remove the copied params
         self.remove_params(t, remove_params)
 
-        # strip out auto propagated params
+        # strip out auto copied params
         auto_params = ["brackets", "footer", "text", "passage"]
-        if self._handle_nodot and "nodot" in propagate_params:
+        if self._handle_nodot and "nodot" in copy_params:
             usenodot=True
             auto_params.append("nodot")
         if pageparams:
             auto_params += ["page", "pages"]
-        propagate_params = [p for p in propagate_params if p not in auto_params]
+        copy_params = [p for p in copy_params if p not in auto_params]
 
-        if propagate_params:
+        if copy_params:
 
-            for p in propagate_params:
+            for p in copy_params:
                 if p.isdigit():
-                    self.warn("numbered_propagateparams", page, propagate_params)
+                    self.warn("numbered_copyparams", page, copy_params)
                     return page_text
 
             prev_param = t.params[-1]
             prev_param.value = str(prev_param.value).rstrip() + "\n" + leading_space
-            name = "propagateparams" + sep_before_eq
-            value = sep_after_eq + ",".join(propagate_params) + "\n"
+            name = "copyparams" + sep_before_eq
+            value = sep_after_eq + ",".join(copy_params) + "\n"
             #print("ADD", name)
             t.add(name, value, preserve_spacing=False) # space placeholder will be converted later
 
@@ -693,20 +718,20 @@ class RqTemplateFixer():
         t = next(wiki.ifilter_templates(recursive=False))
 
 
-        propagate_params = self.get_param_value_list(t, "propagateparams")
-        #print("prop", propagate_params)
-        if propagate_params is None:
+        copy_params = self.get_param_value_list(t, "copyalias")
+        #print("prop", copy_params)
+        if copy_params is None:
             print("no prop params")
             return
 
-        textparams = self.get_param_value_list(t, "textparam")
-        #print("textparams", propagate_params)
+        textparams = self.get_param_value_list(t, "textalias")
+        #print("textparams", copy_params)
         if textparams is None:
             print("no text params")
             return
 
-        pageparams = self.get_param_value_list(t, "pageparam")
-        #print("pageparams", propagate_params)
+        pageparams = self.get_param_value_list(t, "pagealias")
+        #print("pageparams", copy_params)
         if pageparams is None:
             print("no page params")
             return
@@ -722,10 +747,10 @@ class RqTemplateFixer():
                 return
             prev = p
 
-        auto_propagated = propagate_params + ["brackets", "footer", "text", "passage"] + textparams + pageparams
+        auto_copied = copy_params + ["brackets", "footer", "text", "passage"] + textparams + pageparams
         if pageparams:
-            auto_propagated += ["page", "pages"]
-        allowparams = [p for p in used_params if p not in auto_propagated]
+            auto_copied += ["page", "pages"]
+        allowparams = [p for p in used_params if p not in auto_copied]
 
         if self._handle_nodot and usenodot and "nodot" in allowparams:
             allowparams.remove("nodot")
