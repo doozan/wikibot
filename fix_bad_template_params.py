@@ -23,56 +23,90 @@ IGNORE_PER_TEMPLATE = {
 REMOVE_GLOBAL = [ "lang" ]
 
 REMOVE_PER_TEMPLATE = {
-    "az-variant": [ "r", "l" ],
-    "en-symbol": [ "1" ],
-    "en-det": [ "1" ],
-    "en-part": [ "1" ],
-    "en-prep": [ "1" ],
-    "en-symbol": [ "1" ],
-    "en-letter": [ "1", "upper", "lower" ],
-    "vern": [ "pedia" ],
-    "R:tr:TDK": [ "lang" ],
-    "ws header": [ "lang" ],
-    "Navbox": [ "listalign", "lisalign", "listclass" ],
-    "BCE": [ "nodots" ],
-    "B.C.E.": [ "dots" ],
-    "CE": [ "nodots" ],
-    "C.E.": [ "dots" ],
-    "Latn-def-lite": [ "nocap" ],
-    "list helper 2": [ "lang" ],
-    "R:ine:IEW": ["vol"],
+    #"az-variant": [ "r", "l" ],
+    #"en-symbol": [ "1" ],
+    #"en-det": [ "1" ],
+    #"en-part": [ "1" ],
+    #"en-prep": [ "1" ],
+    #"en-symbol": [ "1" ],
+    #"en-letter": [ "1", "upper", "lower" ],
+    #"vern": [ "pedia" ],
+    #"R:tr:TDK": [ "lang" ],
+    #"ws header": [ "lang" ],
+    #"Navbox": [ "listalign", "lisalign", "listclass" ],
+    #"BCE": [ "nodots" ],
+    #"B.C.E.": [ "dots" ],
+    #"CE": [ "nodots" ],
+    #"C.E.": [ "dots" ],
+    #"Latn-def-lite": [ "nocap" ],
+    #"list helper 2": [ "lang" ],
+    #"R:ine:IEW": ["vol"],
+    #"sumti": ["int"],
+    #"R:ykg:Kurilov:2001": ["1"],
+    #"io-part": ["2"],
+    #"see thesaurus": ["sense"],
+    #"xcl-noun-ո-unc": ["vow"],
+    #"xcl-noun-ի": ["vow"],
+    #"xcl-noun-ո": ["vow"],
+    #"lw": ["collapsed"],
+    #"ro-adj-4": ["1"],
+    #"hy-adv": ["1", "2"],
+    #"tk-decl-noun-auto": ["3"],
+    #"nonlemma": ["1"],
+    #"ro-decl-noun-definite": ["gend"],
+    #"ovd-decl-blank-full": ["stem"],
+    #"is-conj-w1": ["j"],
+    #"ro-noun-m": ["1"],
+    #"Han ref": ["ud", "bh", "bd"],
+    #"nn-pronu-note": ["1"],
+    #"rfc-pron-n": ["2"],
+    #"policy-TT": ["1"],
+    #"ja-na": ["3"],
+    #"R:gl:TILG": ["norulencode", "alt", "nourlencode"],
+    #"osx-verb": ["class", "type"],
+    #"io-form of": ["2"],
+    #"policy-TT": ["1"],
+    #"hy-letter": ["1", "2"],
+    #"cite-thesis": ["accessdate", "access-date", "accesdate"],
+    #"box": ["bg"],
 
-    "cite-book": [ "editor-link", "editor2-link", "format", "accessyear", "url-status", "url-access", "doi-access", "type", "indent", "other", "asin", "work", "via", "ref", "website", "prefix", "lastauthoramp", "s2cid", "i2" ],
+    #"cite-book": [ "editor-link", "editor2-link", "format", "accessyear", "url-status", "url-access", "doi-access", "type", "indent", "other", "asin", "work", "via", "ref", "website", "prefix", "lastauthoramp", "s2cid", "i2" ],
 #    "R:TDK": ["lang"],
 #    "RQ:Browne Hydriotaphia": { "3": "passage" },
 #    "RQ:Maupassant Short Stories": {"story": "chapter"},
 #    "RQ:Hooker Laws": {"section": "chapter"}
 }
 
+
+
 RENAME_PER_TEMPLATE = {
 
     # prefixing a parameter name with "=" allows renaming valid parameters, chose "=" because it can't possibly occurn in a valid param name
-    "az-variant": { "=c": "1", "=a": "2" },
+    #"az-variant": { "=c": "1", "=a": "2" },
+    #"cite-thesis": { "placio": "location", "pg": "page" },
+    #"R:uk:ESUM": { "vol": "volume" },
     #"cite-web": { "titel": "title", "website": "site", "urn": "url", "tilte": "title" },
-    "cite-book": { "titel": "title", "place": "location", "city": "location", "first1": "first", "last1": "last", "author1": "author", "titel": "title", "pag": "page", "pge": "page", "edietor": "editor",
-        "editor1": "editor",
-        "archive-url": "archiveurl", "archive-date": "archivedate", "vol": "volume", "author-link": "authorlink", "p": "page", "publihser": "publisher", "edietor": "editor",
-        "contributor": "author",
-        "authorlink1": "authorlink",
-        "authorurl": "authorlink",
-        "contributors": "authors", "access_date": "accessdate",
-        "coauthor": "author2",
-        #"orig-date": "origdate",
-        "publication-date": "date_published",
-        "publication-place": "location",
-        "OCoLC": "OCLC",
-        "sbn": "isbn",
-        "ed": "editor",
-        "=trans": "translator", "=access-date": "accessdate", "=link": "pageurl", "head": "entry", "booklink": "url", "=book-link": "url", "=quote": "text"},
-    "cite-journal": { "vol": "volume", "place": "location" },
+    #"cite-book": { "titel": "title", "place": "location", "city": "location", "first1": "first", "last1": "last", "author1": "author", "titel": "title", "pag": "page", "pge": "page", "edietor": "editor",
+    #    "editor1": "editor",
+    #    "archive-url": "archiveurl", "archive-date": "archivedate", "vol": "volume", "author-link": "authorlink", "p": "page", "publihser": "publisher", "edietor": "editor",
+    #    "contributor": "author",
+    #    "authorlink1": "authorlink",
+    #    "authorurl": "authorlink",
+    #    "contributors": "authors", "access_date": "accessdate",
+    #    "coauthor": "author2",
+    #    #"orig-date": "origdate",
+    #    "publication-date": "date_published",
+    #    "publication-place": "location",
+    #    "OCoLC": "OCLC",
+    #    "sbn": "isbn",
+    #    "ed": "editor",
+    #    "=trans": "translator", "=access-date": "accessdate", "=link": "pageurl", "head": "entry", "booklink": "url", "=book-link": "url", "=quote": "text"},
+    #"cite-journal": { "vol": "volume", "place": "location" },
 #    "RQ:Browne Hydriotaphia": { "3": "passage" },
 #    "RQ:Maupassant Short Stories": {"story": "chapter"},
 #    "RQ:Hooker Laws": {"section": "chapter"}
+#    "R:ur:Shakespear": {"head": "1", "pg": 2, "page":2, "p":2}
+    #"R:Babiniotis 2010": { "head": "entry"} ,
 }
 
 
@@ -139,9 +173,9 @@ class ParamFixer():
                 if old_name in self._templates[template]:
                     print(f"WARNING: RENAME_PER_TEMPLATE: {template}: param {old_name} is a supported param name and will NOT be renamed")
                     to_remove.append(old_name)
-                elif new_name not in self._templates[template]:
-                    print(f"WARNING: RENAME_PER_TEMPLATE: {template}: param {new_name} is NOT a supported param name and will be ignored")
-                    to_remove.append(old_name)
+#                elif new_name not in self._templates[template]:
+#                    print(f"WARNING: RENAME_PER_TEMPLATE: {template}: param {new_name} is NOT a supported param name and will be ignored")
+#                    to_remove.append(old_name)
 
             for old_name in to_remove:
                 del replacements[old_name]
@@ -362,6 +396,12 @@ class ParamFixer():
                 if p_name == "":  # {{code|=foo}} is the same as {{code|1=foo}}, used to allow constructs like {{code|=foo=bar}}
                     p_name = "1"
 
+                if t_name == "nl":
+                    print(t, p)
+                    to_remove.append(p)
+                    continue
+
+
                 #if p_name in seen_params:
                 #    dup_params.append(p_name)
                 #else:
@@ -532,19 +572,21 @@ class ParamFixer():
                         self.warn("unparsable", page, t, p_name)
                         continue
 
+                    """
                     # strip 1= from el-noun-form when it doesn't look like a gender
-                    if t_name == "el-noun-form" and p_name == "2" and re.search("[^mfn\s\-]", p_value):
+                    if t_name == "el-noun-form" and p_name == "2" and re.search(r"[^mfn\s\-]", p_value):
                         #to_remove.append(p)
                         continue
 
                     # strip 1= from el-adj-form when it doesn't look like a form= value
-                    if t_name == "el-adj-form" and p_name == "1" and not re.match("^(pos|comp|sup|comsup)$", p_value):
+                    if t_name == "el-adj-form" and p_name == "1" and not re.match(r"^(pos|comp|sup|comsup)$", p_value):
                         #to_remove.append(p)
                         continue
 
                     if t_name == "cite-book" and p_name == "titel" and p_value == "Archived copy":
                         to_remove.append(p)
                         continue
+                    """
 
                     # Handle case mismatch
                     case_mismatch = [p for p in allowed if p.lower() == p_name.lower()]
@@ -560,7 +602,7 @@ class ParamFixer():
                         to_rename.append((p, new_name))
                         continue
 
-                    # Handle typos
+                    # Handle typos / fuzzy match
                     #typos = [p for p in allowed if p.isalpha() and p_name.isalpha() and (p.endswith("s") == p_name.endswith("s")) and len(p_name) >= 4 and distance(p, p_name) <= 1 ]
                     #if len(typos) == 1:
                     #    new_name = typos[0]
@@ -640,13 +682,17 @@ class ParamFixer():
                 if not fixed_editors and not fixed_translators:
                     self.fix("misnamed_param", page, t, p_name, f"renamed param '{old_name}' to '{new_name}'")
 
+
+
             # only remove empty params if all param names look valid
-            if all(len(clean_name(p)) < 12 and re.match(r"([1-9]|1[0-9]|[A-Za-z]+([_-][a-zA-Z]+)?[1-9]?)$", clean_name(p)) for p in unused_empty_params):
+            if all(len(clean_name(p)) < 12 and re.match(r"([1-9]|[1-2][0-9]|[A-Za-z]+([_-][a-zA-Z]+)?[1-9]?)$", clean_name(p)) for p in unused_empty_params):
                 for p in unused_empty_params:
                     p_name = clean_name(p)
-                    self.fix("empty_param", page, t, p_name, f"removed empty param '{p_name}'")
+                    self.fix("empty_param", page, t, p_name, f"removed empty+unused param '{p_name}'")
                     t.remove(p)
             else:
+                for p in unused_empty_params:
+                    print(clean_name(p), len(clean_name(p)) < 12, re.match(r"([1-9]|[1-2][0-9]|[A-Za-z]+([_-][a-zA-Z]+)?[1-9]?)$", clean_name(p)), file=sys.stderr)
                 bad_params += [clean_name(p) for p in unused_empty_params]
 
             if to_remove:
