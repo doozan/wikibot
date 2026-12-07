@@ -6,6 +6,7 @@ import re
 
 from enwiktionary_templates import ALL_LANGS, ALL_LANG_IDS
 from enwiktionary_sectionparser.utils import wiki_resplit
+from autodooz.section_to_links import section_to_links
 
 """ Converts bulleted lists of {{l}} items into {{col}} lists """
 
@@ -44,6 +45,24 @@ class ListToColFixer():
         """ Returns True if the section was modified """
 
         lang_id = ALL_LANGS[list(section.lineage)[-2]]
+
+        if section.content_wikilines[0].startswith("* See ") or section.content_wikilines[0].startswith("{{col|"):
+            return False
+
+        log = []
+        links = section_to_links(section, log)
+        if not links:
+            return False
+
+        new_lines = []
+        for title, items in links.items():
+            params = { "title": title } if title else {}
+            new_lines.append( self.generate_template(lang_id, items, params) )
+
+        print(page, new_lines)
+        section.content_wikilines = new_lines
+        return True
+
 
         # Convert list of possibly multi-line content_wikilines to a list of individual lines
         old_lines = []
