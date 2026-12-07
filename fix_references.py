@@ -21,14 +21,19 @@ conditional_ref_templates = {
     "ja-IPA":   (r".*_ref", ),
     "fr-IPA":   (r"n\d*", "n" ),
     "af":       (r"ref\d*",     "ref" ),
-    "col":      (r"ref\d*",     "ref" ),
-    "IPA":      (r"ref\d*",     "ref" ),
-    "IPAchar":  (r"ref\d*",     "ref" ),
-    "inh+":     (r"ref\d*",     "ref" ),
-    "uder":     (r"ref\d*",     "ref" ),
-    "syn":      (r"ref\d*",     "ref" ),
+    "alt":      (r"ref\d*",     "ref" ),
+    "alter":    (r"ref\d*",     "ref" ),
     "alti":     (r"ref\d*",     "ref" ),
     "audio":    (r"ref\d*",     "ref" ),
+    "bor+":     (r"ref\d*",     "ref" ),
+    "col":      (r"ref\d*",     "ref" ),
+    "com+":     (r"ref\d*",     "ref" ),
+    "inh+":     (r"ref\d*",     "ref" ),
+    "l":        (r"ref\d*",     "ref" ),
+    "syn":      (r"ref\d*",     "ref" ),
+    "uder":     (r"ref\d*",     "ref" ),
+    "IPA":      (r"ref\d*",     "ref" ),
+    "IPAchar":  (r"ref\d*",     "ref" ),
     "etydate":  (r"ref[n]?\d*", ),
     "defdate":  (r"ref[n]?\d*", ),
     "etymon":   (None,          "ref" ),
@@ -39,18 +44,21 @@ conditional_ref_templates = {
     #"ux":   ("ref", ),
     "archaic form of":   ("ref", ),
     "[a-z]+-(IPA|pr)":      (r"ref\d*",     "(ref|r)" ),
+    "participle of":   ("ref", ),
+    "sjo-pron":   ("ref", ),
 }
 
 PATTERN_CONDITIONAL_REFS = r"\{\{\s*(" + "|".join([k for k in conditional_ref_templates]) + r")\s*[|}]"
 
-maybe_ref_templates = [ "vi-readings", "it-verb-rfc", "it-verb", "desctree", "ki-tonal classes"]
+maybe_ref_templates = [ "vi-readings", "it-verb-rfc", "it-verb", "desctree", "ki-tonal classes", "sjo-pron" ]
 PATTERN_MAYBE_REFS = r"\{\{\s*(" + "|".join(maybe_ref_templates) + r")\s*[|}]"
 
 # Templates that always generate a <ref> link
 always_ref_templates = ["U:de:separated", "U:la:month", "U:la:distributive numeral", "U:hu:stimulus-subject verbs", "U:de:unadapted", "ref", "refn", "U:en:illegal person",
                         "U:en:HM and HMG", "U:hu:purpose-solid", "U:hu:unmarked possessive not written as solid", "hu-ref-semivowel", "ux:tpw:Barbosa 1956", "U:mi:cardinal directions",
                         "U:de:Du", "U:de:dass", "U:la:month", "pl-freq 1990", "ryu-OG", "RQ:Pyramid Texts", "U:hu:abbrev-full-last", "U:hu:abbrev-full-last", "sia-infl-dem",
-                        "sia-infl-dem", "yi-infl-note", "ajp-usg-Ci-Cu", "U:Nkoo:RTL digits", "Khaisan letters", "U:de:-ed participle", "U:pt:Nomes do Brasil" ]
+                        "sia-infl-dem", "yi-infl-note", "ajp-usg-Ci-Cu", "U:Nkoo:RTL digits", "Khaisan letters", "U:de:-ed participle", "U:pt:Nomes do Brasil",
+                        "RQ:spx:SpTE7", "RQ:xum:Um10", "ja-heibanka", "U:de:prepositional contraction" ]
 PATTERN_ALWAYS_REFS = r"\{\{\s*(" + "|".join(always_ref_templates) + r")\s*[|}]"
 
 
@@ -137,7 +145,6 @@ def expand_templates(section):
         conn.close()
         return result[0]
 
-
     # If not found in cache, query the Wikimedia API
     params = {
         'action': 'expandtemplates',
@@ -147,11 +154,16 @@ def expand_templates(section):
         'format': 'json'
     }
     path = "{}/api.php".format(site.scriptpath())
-    if len(text) > 7000:
-        print("long text", len(text))
+#    if len(text) > 7000:
+#        print("long text", len(text))
+#        return None
+#    print("len", len(text))
+
+    try:
+        response = http.request(site, path, params=params)
+    except:
         return None
 
-    response = http.request(site, path, params=params)
     print(path, section.page, section.path, len(response.text))
 
     if response.status_code != 200:
