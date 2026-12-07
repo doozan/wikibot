@@ -56,7 +56,8 @@ class WikiSaverByError(BaseHandler):
             return [f": [[{entry.page}]] {entry.section} {entry.location}"]
 
         if entry.details:
-            return [f": [[{entry.page}#{entry.language}|{entry.page}]] {entry.section} {entry.location}\n<pre>{entry.details}</pre>"]
+            details = entry.details if len(entry.details) < 200 else entry.details[:195] + " ..."
+            return [f": [[{entry.page}#{entry.language}|{entry.page}]] {entry.section} {entry.location}\n<pre>{details}</pre>"]
         else:
             return [f": [[{entry.page}#{entry.language}|{entry.page}]] {entry.section} {entry.location}"]
 
@@ -115,7 +116,8 @@ class WikiSaverByLanguage(BaseHandler):
 
     def format_entry(self, entry, prev_entry, section_lines):
         if entry.details:
-            return [f": [[{entry.page}#{entry.language}|{entry.page}]] {entry.section} {entry.location}\n<pre>{entry.details}</pre>"]
+            details = entry.details if len(entry.details) < 200 else entry.details[:195] + " ..."
+            return [f": [[{entry.page}#{entry.language}|{entry.page}]] {entry.section} {entry.location}\n<pre>{details}</pre>"]
         else:
             return [f": [[{entry.page}#{entry.language}|{entry.page}]] {entry.section} {entry.location}"]
 
