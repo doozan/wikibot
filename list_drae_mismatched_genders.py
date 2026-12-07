@@ -5,6 +5,7 @@ import os
 import sys
 
 from enwiktionary_wordlist.wordlist import Wordlist
+from enwiktionary_templates.module.es_headword import make_plural
 
 from autodooz.wikilog import WikiLogger, BaseHandler
 from collections import namedtuple
@@ -44,7 +45,7 @@ class WikiSaver(BaseHandler):
             yield f"[[{x.page}#Spanish|{x.page}]]", fmt_wiki_genders, fmt_drae_genders, *counts
 
     def make_section(self, base_path, page_name, section_entries, prev_section_entries, pages):
-        head_rows = [["Page", "gender", "DRAE genders", "el ''word''", "la ''word''", "los ''word''", "las ''word''"]]
+        head_rows = [["Page", "gender", "DRAE genders", "el/un ''word''", "la/una ''word''", "los ''word''", "las ''word''"]]
         rows = self.make_rows(section_entries)
         return self.make_wiki_table(rows, extra_class="sortable", headers=head_rows)
 
@@ -75,9 +76,22 @@ def main():
     parser.add_argument("--save", help="Save to wiktionary with specified commit message")
     args = parser.parse_args()
 
+    ngramdb = NgramDB(args.ngramdb)
+
     drae = Wordlist.from_file(args.drae)
     wikt = Wordlist.from_file(args.wikt)
-    ngramdb = NgramDB(args.ngramdb)
+
+    #word = wikt.get_words("acompañante", "n")[0]
+    #plural = make_plural(word.word)
+
+    #for phrase in [
+    #            f"el {word.word}", f"un {word.word}",
+    #            f"la {word.word}", f"una {word.word}",
+    #            f"los {word.word}", f"los {plural}",
+    #            f"las {word.word}", f"las {plural}",
+    #            ]:
+    #    print(phrase, ngramdb.get_count(phrase))
+    #exit(1)
 
     all_drae_genders = set()
 
@@ -103,14 +117,18 @@ def main():
                 wikt_gender = "mf"
             if wikt_gender not in drae_genders:
 
-                m = ngramdb.get_count(f"el {word.word}")
-                f = ngramdb.get_count(f"la {word.word}")
+                m = ngramdb.get_count(f"el {word.word}") + ngramdb.get_count(f"un {word.word}")
+                f = ngramdb.get_count(f"la {word.word}") + ngramdb.get_count(f"una {word.word}")
                 mp = ngramdb.get_count(f"los {word.word}")
                 fp = ngramdb.get_count(f"las {word.word}")
 
-                log(word.word, wikt_gender, "; ".join(sorted(drae_genders)), m, f, mp, fp)
+                plurals = [p for p in make_plural(word.word) if p != word.word]
+                if plurals:
+                    for plural in plurals:
+                        mp += ngramdb.get_count(f"los {plural}")
+                        fp += ngramdb.get_count(f"las {plural}")
 
-    print(all_drae_genders)
+                log(word.word, wikt_gender, "; ".join(sorted(drae_genders)), m, f, mp, fp)
 
     if args.save:
         base_url = f"User:JeffDoozan/lists/es"
