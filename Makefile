@@ -84,11 +84,13 @@ LIST_MISSING_AUDIO := $(PYPATH) ./list_missing_audio.py
 LIST_PRONUNCIATION_ERRORS := $(PYPATH) ./list_pronunciation_errors.py
 LIST_REFERENCES_ERRORS := $(PYPATH) ./list_references_errors.py
 LIST_SECTIONLIST_ERRORS := $(PYPATH) ./list_sectionlist_parser_errors.py
+LIST_MISSING_PREP := $(PYPATH) ./list_missing_es_prep.py
 
 EXTERNAL := ../..
 PUT := $(PYPATH) $(EXTERNAL)/put.py
 FUN_REPLACE := $(PYPATH) $(EXTERNAL)/fun_replace.py
 TLFI_LEMMAS := $(EXTERNAL)/tlfi.lemmas
+DICCONSPREP := $(EXTERNAL)/DiccConsPrep.json
 
 
 # prefix for list files
@@ -325,6 +327,33 @@ $(LIST)es_missing_drae: $(BUILDDIR)/es-en.enwikt.allforms.csv
 >
 >   $(RM) $@.ignore $@.wiki $@.wiki.base
 >   touch $@
+
+$(LIST)es_missing_prep: $(BUILDDIR)/es-en.enwikt.txt.bz2 $(BUILDDIR)/es-en.enwikt.allforms.csv
+>   @echo "Making $@..."
+>   DEST="User:JeffDoozan/lists/es_missing_prep"
+>   SUMMARY="Comparison of Wiktionary senses containing {{tl|+obj}} and [https://zenodo.org/records/3712926 Diccionario español de construcciones preposicionales], CC-BY Emile Slager (2020)"
+>
+>   $(GETIGNORE) "$$DEST" > $@.ignore
+>   $(WIKISEARCH) $< "\+obj" > $@.objs
+>
+>   $(LIST_MISSING_PREP) \
+>       --limit 250 \
+>       --allforms $(BUILDDIR)/es-en.enwikt.allforms.csv \
+>       --objs $@.objs \
+>       --json $(DICCONSPREP) \
+>       --ignore $@.ignore \
+>       --sortorder $(DRAEDATA)/drae.sortorder \
+>       > $@.wiki.base
+>
+>   echo "$$SUMMARY" > $@.wiki
+>   echo "updated $(DATETAG_PRETTY)" >> $@.wiki
+>   cat $@.wiki.base >> $@.wiki
+>   $(PUT) -textonly -force "-title:$$DEST" -file:$@.wiki -summary:"Updated with $(DATETAG_PRETTY) data"
+>
+>   $(RM) $@.ignore $@.wiki $@.wiki.base
+>   touch $@
+
+
 
 $(LIST)es_drae_errors: $(BUILDDIR)/es-en.enwikt.txt.bz2 $(SPANISH_DATA)/es-en.data
 >   echo "Running $@..."
@@ -869,7 +898,7 @@ $(BUILDDIR)/.update_langs:
 >   date > $@
 
 # Lists that run in less that 30 minutes on single core
-fast_lists: $(patsubst %,$(LIST)%,es_drae_errors es_missing_drae es_forms_with_data es_maybe_forms es_missing_lemmas es_missing_ety es_untagged_demonyms es_duplicate_passages es_mismatched_passages es_verbs_missing_type ismo_ista es_coord_terms es_usually_plural es_split_verb_data es_drae_mismatched_genders es_form_overrides fr_missing_tlfi missing_audio)
+fast_lists: $(patsubst %,$(LIST)%,es_drae_errors es_missing_drae es_forms_with_data es_maybe_forms es_missing_lemmas es_missing_ety es_untagged_demonyms es_duplicate_passages es_mismatched_passages es_verbs_missing_type ismo_ista es_coord_terms es_usually_plural es_split_verb_data es_drae_mismatched_genders es_form_overrides fr_missing_tlfi missing_audio es_missing_prep)
 
 # Lists that take more than 30 minutes on single core
 slow_lists: $(patsubst %,$(LIST)%, section_header_errors section_level_errors section_order_errors sense_bylines pronunciation_errors references_errors sectionlist_errors unbalanced_delimiters missing_taxlinks t9n_problems convert_list_to_col es_missing_forms def_template_in_ety quote_with_bare_passage bare_ux missing_headers fr_missing_lemmas mismatched_headlines template_stats bad_template_params )
