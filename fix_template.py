@@ -8,7 +8,7 @@ from collections import defaultdict
 def get_page_fixes(page, all_fixes):
     return [f for f in all_fixes if f.get("title", "*") in [page, "*"]]
 
-def get_section_fixes(section_path, all_fixes):
+def get_section_fixes(section_path, all_fixes, pagename):
     if section_path == "*":
         return all_fixes
 
@@ -20,6 +20,7 @@ def get_section_fixes(section_path, all_fixes):
             fixes.append(f)
 
         elif any(c in f for c in "*?^$"):
+            match = section_match.replace("$$PAGENAME$$", re.escape(pagename))
             if re.match(section_match, section_path):
                 fixes.append(f)
 
@@ -159,7 +160,7 @@ def fix_templates(entry_text, entry_title, summary, all_fixes):
         if not entry:
             return entry_text
         for section in entry.ifilter_sections():
-            section_fixes = get_section_fixes(section.path, page_fixes)
+            section_fixes = get_section_fixes(section.path, page_fixes, entry_title)
             if not section_fixes:
                 continue
             section_lines = "\n".join(section.content_wikilines)
@@ -223,15 +224,41 @@ def fix_templates(entry_text, entry_title, summary, all_fixes):
         new_text = str(entry)
 
     else:
+        replacements = []
         wiki = mwparser.parse(entry_text)
         for t in wiki.ifilter_templates():
+
+            old = str(t)
+            orig_name = str(t.name)
 
             changes = get_template_changes(t, wiki, page_fixes)
             if not changes:
                 continue
 
             apply_template_changes(t, changes, summary)
-        new_text = str(wiki)
+
+            new = str(t)
+
+            # "regex_sub" is allowed only as the very last change
+            change = changes[-1]
+            action, *values = change["action"]
+            if action == "regex_sub":
+                assert len(values) == 2
+                pattern, replacement = values
+                new = re.sub(pattern, replacement, new)
+
+                message = "[[T:" + orig_name + "|{{" + orig_name + "}}]] - " + change["summary"]
+                if message not in summary:
+                    summary.append(message)
+
+            if old != new:
+                replacements.append((old, new))
+                print(replacements)
+
+        new_text = entry_text
+        for old, new in replacements:
+            print("SUB", old, new)
+            new_text = new_text.replace(old, new, 1)
 
     if not summary:
         return entry_text
