@@ -529,7 +529,7 @@ class SectionHeaderFixer():
             if not section:
                 continue
 
-            if section.title in ["Alternative forms", "Alternative scripts", "Alternative reconstruction"]:
+            if section.title in ["Alternative forms", "Alternative scripts", "Alternative reconstruction", "Dialectal variants", "Alternative reconstructions"]:
                 continue
 
             if (all(is_alt_line(line) or is_empty(line) for line in section.content_wikilines)
