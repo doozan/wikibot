@@ -81,7 +81,7 @@ def get_counts(filename):
     counts = {}
 
     with open(filename, "r", encoding="utf-8", newline="") as infile:
-        reader = csv.DictReader(infile)
+        reader = csv.DictReader(infile, delimiter="\t")
         if not reader.fieldnames:
             raise ValueError("frequency CSV has no header")
 

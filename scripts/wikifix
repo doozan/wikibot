@@ -11,7 +11,7 @@ from collections import defaultdict, namedtuple
 from datetime import datetime
 from enwiktionary_wordlist.wikiextract import WikiExtract, WikiExtractWithRev
 from pathlib import Path
-from pywikibot import pagegenerators, editor
+from pywikibot import pagegenerators, editor, Timestamp
 from pywikibot.bot import (
     AutomaticTWSummaryBot,
     ConfigParserBot,
@@ -185,8 +185,10 @@ def apply_patches(text, title, patches, summary):
     # Apply patches from end to the beginning so their edits won't affect
     # the offsets of remaining patches
 
+
     prev_match = None
     for match, fix in sorted(patches, key=lambda x: x[0].start, reverse=True):
+
         if prev_match and prev_match.start < match.end:
             # TODO: patches of type 'function' can overlap
             print("patches overlap, let's see what happens!")
@@ -260,7 +262,7 @@ def validate_matches(text, matches, fix):
 
     if fix.pos.target_max and (fix.pos.target_max == "*" or fix.pos.target_max > 1):
         if fix.pos.target_max != "*" and fix.pos.target_max != len(matches):
-            print("matches {len(matches)} times but expected to match {fix.pos.target_max} times")
+            print(f"matches {len(matches)} times but expected to match {fix.pos.target_max} times")
             return
 
         # Trim matches to just the indexed match
@@ -416,7 +418,7 @@ def load_fixes(oldFile, newFile):
 
     if errors:
         # TODO: check if it's allowed to run with errors
-        raise ValueError("fix files have errors, not running")
+        raise ValueError("fix files have errors, not running", errors)
 
     return all_fixes
 
@@ -625,6 +627,7 @@ class AutoDooz(
             'limit': None,
             'context': None,
             'no_children': False,
+            'redo': False,
         })
         super().__init__(generator=generator, **kwargs)
         self.fixes = fixes
@@ -644,12 +647,41 @@ class AutoDooz(
         original_text = self.current_page.text
         title = self.current_page.title()
 
-        if ":" in title or "/" in title:
-            return
+#        if ":" in title or "/" in title:
+#            return
+
+        undo_level = 0
+        if self.opt.redo:
+            page = pywikibot.Page(self.site, title)
+            history = list(page.revisions(total=10))
+            if len(history) <= 1:
+                return
+
+            redo_start_time = Timestamp(2026, 10, 2, 00, 00)
+            #redo_end_time = Timestamp(2023, 8, 19, 16, 05)
+
+            idx = 0
+            while (history[idx].user == "AutoDooz" \
+#                    and "previous bot edit" not in history[idx].comment \
+                    and history[idx].timestamp > redo_start_time \
+#                    and history[idx].timestamp < redo_end_time \
+                    and "eferences" in history[idx].comment
+                    #and ("<ref" in history[idx].comment or (idx > 0 and "Reverted" in history[idx].comment))
+                    and "manually adjusted" not in history[idx].comment):
+                idx += 1
+
+            if idx == 0:
+                # TODO: Warn if revision timestamp > redo timestamp, signaling that somone else has edited the page since
+                cur = history[0]
+                print(f"SKIPPED: latest revision doesn't match filter: {title} {cur.revid} {cur.user} {cur.timestamp} {cur.comment}")
+                return
+
+            undo_level = idx
+            prev = history[idx]
+            prev_text = page.getOldVersion(prev.revid)
+            original_text = prev_text
 
         patches = make_patches(self.fixes, original_text, title, self.opt.path_filter, self.opt.context, self.opt.no_children, should_match=False)
-        if not patches:
-            return
 
         for patch in patches:
             log.log_patch(patch, self.current_page)
@@ -663,6 +695,24 @@ class AutoDooz(
             return
 
         summary = "; ".join(alt_summary) if alt_summary else self.opt.summary
+
+        if self.opt.redo:
+            original_text = self.current_page.text
+            if original_text == new_text:
+                print("No changes", undo_level, title)
+                return
+
+            #if len(original_text) == len(new_text):
+            #    print("SAME LENGTH")
+            #    return
+
+            if prev_text == new_text:
+                summary = "Reverted previous bot edit"
+            else:
+                summary = summary + " [revision of previous bot edit]"
+
+        elif not patches:
+            return
 
         if FAILSAFE_TEXT in new_text:
             raise ValueError(title, "Failsafe detected in text about to be written to site, failing")
@@ -833,6 +883,8 @@ def main():
 
     parser.add_argument("--no-children", help="Don't include child sections of matching sections", action="store_true")
     parser.add_argument("--always", help="Apply fixes without user-input", action="store_true")
+
+    parser.add_argument("--redo", help="Re-do the previous bot edit", action="store_true")
 
     parser.add_argument("match", nargs='*')
 

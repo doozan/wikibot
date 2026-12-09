@@ -429,6 +429,14 @@ pos: n
   gloss: Kyrgyz (Turkic ethnic group)
   gloss: alternative form of "kirguiso" (inhabitant)
 _____
+lloviznar
+pos: v
+  meta: {{es-verb|<only3s>}} {{es-conj|<only3s>|nocomb=1}} {{es-conj|lloviznarse}}
+  gloss: to lightly rain; to drizzle
+    q: intransitive, impersonal
+  gloss: to get wet due to light rain
+    q: reflexive, Cuba
+_____
 malayo
 pos: adj
   meta: {{es-adj}}
@@ -3178,4 +3186,33 @@ def test_fritas(fixer, allforms):
     missing_forms, unexpected_forms = fixer.compare_forms(declared_forms, existing_forms)
     assert missing_forms == [DeclaredForm(form='fritas', pos='part', formtype='pp_fp', lemma='frito', lemma_genders=[])]
     assert unexpected_forms == {ExistingForm(form='fritas', pos='part', formtype='pp_fp', lemma='freído')}
+
+
+def test_verb(fixer, allforms):
+
+    text = """
+==Spanish==
+
+===Verb===
+{{head|es|verb form}}
+
+# {{es-verb form of|lloviznarse}}\
+"""
+
+    title = "lloviznabais"
+    wikt = wtparser.parse_page(text, title=title, parent=None, skip_style_tags=True)
+
+    declared_forms = fixer.get_declared_forms(title, fixer.wordlist, allforms)
+    assert declared_forms == [DeclaredForm(form='lloviznabais', pos='v', formtype='smart_inflection', lemma='lloviznar', lemma_genders=[])]
+
+    entry = fixer.get_language_entry(title, wikt, "Spanish")
+    existing_forms = fixer.get_existing_forms(title, entry)
+    print(existing_forms)
+    assert existing_forms == {ExistingForm(form='lloviznabais', pos='v', formtype='smart_inflection', lemma='lloviznarse'): '# {{es-verb form of|lloviznarse}}'}
+
+    missing_forms, unexpected_forms = fixer.compare_forms(declared_forms, existing_forms)
+    assert missing_forms == [DeclaredForm(form='fritas', pos='part', formtype='pp_fp', lemma='frito', lemma_genders=[])]
+    assert unexpected_forms == {ExistingForm(form='fritas', pos='part', formtype='pp_fp', lemma='freído')}
+
+
 

@@ -20,10 +20,11 @@ This will search all entries with a specified language with (Syn|Ant|*)nym categ
 For all parts of speech having exactly one definition and containing a *nym category,
 the category will be converted into an appropriate tag and added to the definition
 """
+exit
 
 import os
 from pywikibot import xmlreader
-import regex
+#import regex
 import sys
 from Levenshtein import distance
 
@@ -38,7 +39,7 @@ from enwiktionary_parser.wtnodes.word import Word
 from enwiktionary_wordlist.wordlist import Wordlist
 from enwiktionary_wordlist.wikiextract import WikiExtractWithRev
 
-from enwiktionary_sectionparser import ALL_POS
+import enwiktionary_sectionparser as sectionparser
 from enwiktionary_templates import ALL_LANGS, ALL_LANG_IDS
 
 class NymSectionToTag:

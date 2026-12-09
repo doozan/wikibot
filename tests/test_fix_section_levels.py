@@ -1330,4 +1330,30 @@ zyx
 
 
 
+def test_multi_declension():
+
+    text = """\
+==English==
+
+===Noun===
+# abc
+
+===Noun===
+# zyx
+#
+
+===Declension===
+# test\
+"""
+
+    result = "x"
+
+    summary = []
+    fixer = SectionLevelFixer()
+    res = fixer.process(text, "test", summary)
+    print(res)
+
+    assert res == result
+
+
 
