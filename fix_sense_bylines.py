@@ -13,6 +13,7 @@ from autodooz.sections import ALL_POS, COUNTABLE_SECTIONS, ALL_LANGS
 from .list_mismatched_headlines import is_header
 EXTENDED_POS = ALL_POS.keys() | { "Abbreviations", "Han character", "Hanja", "Hanzi", "Kanji", "Symbol", "Cuneiform sign", "Sign values", "Suffix", "Definitions", "Idioms", "Predicative", "Relative" }
 
+
 def multi(generator):
     count = 0
     for _ in generator:
@@ -75,7 +76,6 @@ class BylineFixer():
 
     def warn(self, code, section, location="", details=None):
         self._log.append((code, section.page, section.path, location, details))
-
 
 
     def process(self, page_text, page, summary=None, options=None):
@@ -303,6 +303,8 @@ class BylineFixer():
         return page_text
 
 
+
+
     def get_insert_index(self, line_type, sense):
 
         line_order = self.SORTABLE.index(line_type)
@@ -322,7 +324,7 @@ class BylineFixer():
         # this must be sorted in the order of preference of the bylines
         NYM_SECTIONS = {
             "syn": "Synonyms",
-            "ant": "Antonyms"
+            #"ant": "Antonyms"
         }
 
         for nym_type, section_title in NYM_SECTIONS.items():
@@ -627,7 +629,15 @@ class BylineFixer():
 #                pass
 
             else:
-                self.warn("unhandled_byline", section, item.name, f"{item.prefix} {item.data}")
+#                if item.data.startswith("{{") and item.data.endswith("}}"):
+#                    m = re.match(r"{{\s*(.*?)[|}]", item.data)
+#                    if m:
+#                        template = m.group(1).strip()
+#                        self.warn("unhandled_byline_template", section, f":::{template}")
+#                    else:
+#                        self.warn("unhandled_byline", section, item.name, f"{item.prefix} {item.data}")
+#                else:
+                    self.warn("unhandled_byline", section, item.name, f"{item.prefix} {item.data}")
 
 
         elif update_style:
@@ -705,11 +715,17 @@ class BylineFixer():
                 replacements.append((full_extra, ""))
 
             else:
-                self.warn(f"complex_{template_type}_unhandled_text", section, "sense" + byline.name[1:], str(byline))
-                return
+                # Not safe to run automatically
+                # convert trailing "[[nym2]], [[nym3]]" to extra nyms
+                #PAT = r"(\s*\[\[(?P<extra>.*?)\]\][,;]?\s*)"
+                #if re.match(f"^{PAT}+$", extra):
+                #    extra_nyms += [m.group('extra') for m in re.finditer(PAT, extra)]
+                #    print("MATCHES", extra_nyms)
+                #    replacements.append((full_extra, ""))
 
-#            m = re.match(r"^('')?\(('')?(?P<q>[^()]*?)('')?\)('')?$", extra, flags=re.DOTALL)
-#            else:
+                #else:
+                    self.warn(f"complex_{template_type}_unhandled_text", section, "sense" + byline.name[1:], str(byline))
+                    return
 
         wiki = mwparser.parse(byline.data)
         templates = wiki.filter_templates(recursive=False)

@@ -16,12 +16,19 @@ class WikiSaver(BaseHandler):
 
     def sort_items(self, items):
         count = defaultdict(int)
+        print("sorting", len(items))
         for item in items:
-            count[item.error] += 1
+            if not hasattr(item, "error"):
+                print("MISSING .error", item)
+            else:
+                count[item.error] += 1
+
+        # too many unparsable lines to handle for now
+        filtered = filter(lambda x: hasattr(x, "error") and x.error not in ["unparsable_line"], items)
 
         # sort autofix sections first so they can be split into other pages
         # everything else sorted by count of section entries (smallest to largest)
-        return sorted(items, key=lambda x: ("autofix" not in x.error, count[x.error], x.error, x.page))
+        return sorted(filtered, key=lambda x: ("autofix" not in x.error, count[x.error], x.error, x.page))
 
     def is_new_section(self, item, prev_item):
         return prev_item and prev_item.error != item.error
@@ -60,6 +67,15 @@ class WikiSaver(BaseHandler):
 
 
 class FileSaver(WikiSaver):
+
+    def sort_items(self, items):
+        count = defaultdict(int)
+        for item in items:
+            count[item.error] += 1
+
+        # sort autofix sections first so they can be split into other pages
+        # everything else sorted by count of section entries (smallest to largest)
+        return sorted(items, key=lambda x: ("autofix" not in x.error, count[x.error], x.error, x.page))
 
     def save_page(self, dest, page_text):
         dest = dest.lstrip("/").replace("/", "_")

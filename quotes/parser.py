@@ -363,7 +363,7 @@ class QuoteParser():
         if text.startswith("{{"):
             end = text.find("}}")
             if end > 0:
-                print("MATCH", text, end)
+                #print("MATCH", text, end)
                 return text[:end+2], text[end+2:]
 
         if text.startswith("[["):
@@ -507,7 +507,7 @@ class QuoteParser():
 
         for start, end in (("(", ")"), ("[", "]"), ("[[", "]]"), ("{{", "}}"), ("{", "}"), ("<", ">")):
             if name_text.count(start) != name_text.count(end):
-                print("mismatched bracket count")
+                #print("mismatched bracket count")
                 return
 
         # Check if the remaining text starts with ''et al''
@@ -789,7 +789,7 @@ class QuoteParser():
         if not isbn:
             return
 
-        print("ISBN", isbn, [orig_text, text])
+        #print("ISBN", isbn, [orig_text, text])
 
         return isbn, text
 
@@ -911,7 +911,7 @@ class QuoteParser():
             return
 
         if m.group('label').lower() not in label_to_countable_type:
-            print("XXXXXX", [text])
+            #print("XXXXXX", [text])
 #            return
             raise ValueError(text)
 
@@ -948,7 +948,7 @@ class QuoteParser():
                 ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"].index(m.group('digit').lower())
 
             if teen and (tens or digit):
-                print("nonsense number", m.group('spelled'))
+                #print("nonsense number", m.group('spelled'))
                 return
             if teen:
                 number = 10 + teen
@@ -1063,7 +1063,7 @@ class QuoteParser():
         if not day:
             return
 
-        print("date_match", (year, month, day, post_text))
+        #print("date_match", (year, month, day, post_text))
         return year, month, day, post_text
 
 
@@ -1111,15 +1111,15 @@ class QuoteParser():
 
         else:
             if not m.group('month'):
-                print("NO MONTH")
+                #print("NO MONTH")
                 return
 
             if m.group('day1') and m.group('day2'):
-                print("MULTI DAY")
+                #print("MULTI DAY")
                 return
 
             if m.group('year1') and m.group('year2'):
-                print("MULTI YEAR")
+                #print("MULTI YEAR")
                 return
 
             if m.group('day1'):
@@ -1130,7 +1130,7 @@ class QuoteParser():
                 day = 0
 
             if m.group('dayname') and not day:
-                print("DAYNAME without day")
+                #print("DAYNAME without day")
                 return
 
             year = m.group('year1') or m.group('year2')
@@ -1142,7 +1142,7 @@ class QuoteParser():
                 if year.startswith("(") and year.endswith(")"):
                     year = year.strip("()")
                 if len(year) != 4:
-                    print("BAD YEAR", year)
+                    #print("BAD YEAR", year)
                     return
 
             month = m.group('month')
@@ -1153,7 +1153,8 @@ class QuoteParser():
                     return
 
                 if not day:
-                    print("NO DAY IN DATE")
+                    #print("NO DAY IN DATE")
+                    pass
 
                 # Handle ambiguous day/month pairs (2/4)
                 if abs(day) < 13:
@@ -1162,17 +1163,17 @@ class QuoteParser():
                     if text.startswith(alt):
                         month, day = str(day*-1), int(month)
                     else:
-                        print("AMBIG DAY", day, month, [alt, text])
+                        #print("AMBIG DAY", day, month, [alt, text])
                         return
 
                 month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][int(m.group('month'))-1]
 
             if month == "Feb" and abs(day) > 29:
-                print("INVALID DAY", day, month)
+                #print("INVALID DAY", day, month)
                 return
 
             if month in ["Apr", "Jun", "Sep", "Nov"] and abs(day)>30:
-                print("INVALID DAY", day, month)
+                #print("INVALID DAY", day, month)
                 return
 
             if abs(day)>31:
@@ -1271,8 +1272,6 @@ class QuoteParser():
 
     @classmethod
     def cleanup_text(cls, text):
-        # Normalize whitespace
-        text = re.sub(r"\s+", " ", text)
 
         text = text.replace("[[w:Usenet|Usenet]]", "Usenet")
 
@@ -1283,8 +1282,12 @@ class QuoteParser():
         text = re.sub(r"<\s*/?\s*(" + "|".join(html_tags) + r")\b.*?>", "", text)
         text = text.replace('{{,}}', ",")
         text = text.replace('&nbsp;', " ")
+        text = text.replace('&amp;', "&")
         text = text.replace('{{nbsp}}', " ")
         text = text.replace('&thinsp;', " ")
+
+        # Normalize whitespace
+        text = re.sub(r"\s+", " ", text)
 
         # Convert [link ''blah''] to ''[link blah]''
         text = cls.extract_link_format(text)
@@ -1292,12 +1295,14 @@ class QuoteParser():
         # Normalize dashes
         text = text.replace("–", "-")
         text = text.replace("—", "-")
+        text = text.replace('&lt;', "<")
+        text = text.replace('&gt;', ">")
         text = text.replace('&mdash;', "-")
         text = text.replace('&ndash;', "-")
         text = text.replace('{{ndash}}', "-")
         text = text.replace('{{mdash}}', "-")
 
-        text = re.sub(r"(''La Santa Biblia \(antigua versión de Casiodoro de Reina\)''), rev., ''(.*?)''", r"''\2'', \1", text)
+        #text = re.sub(r"(''La Santa Biblia \(antigua versión de Casiodoro de Reina\)''), rev., ''(.*?)''", r"''\2'', \1", text)
 
         #text = re.sub(r'\[\[w:Stephanus pagination\|(.*?)\]\]', r'page \1', text)
         #text = re.sub(r"(\{\{w\|(Y Beibl cyssegr-lan|New King James Version|Bishops' Bible|Douay–Rheims Bible)\}\}),", r"''\1'',", text)
@@ -1369,8 +1374,8 @@ class QuoteParser():
         return res, new_text
 
     def parsed_to_text(self, parsed):
-        print(parsed[-1])
-        print([p.orig for p in parsed])
+        #print(parsed[-1])
+        #print([p.orig for p in parsed])
 
         return "".join([p.orig for p in parsed if "url::" not in p.type and "link::" not in p.type])
 
@@ -1403,7 +1408,7 @@ class QuoteParser():
 
         sub_items = self.parse_text(section_text, parse_names=False, parse_unlabeled_names=False, parse_sections=False)
 
-        print("SUBITEMS", [p.type for p in sub_items])
+        #print("SUBITEMS", [p.type for p in sub_items])
 
         # read through the subdata and pop anything that's not an override countable
         # (eg, italics should never be in the section value unless it's preceeded by 
@@ -1415,7 +1420,7 @@ class QuoteParser():
                 sub_item = sub_items.pop(0)
                 self.add_parsed(parsed, sub_item.type, sub_item.values, sub_item.orig)
                 popped = True
-                print("POPPED", sub_item)
+                #print("POPPED", sub_item)
             else:
                 break
 
@@ -1425,14 +1430,14 @@ class QuoteParser():
         trailing_items = []
         # If there is a single bare url at the end, split it out to link no matter what
         if sub_items and sub_items[-1].type == "url":
-            print("POPPED", sub_items[-1])
+            #print("POPPED", sub_items[-1])
             trailing_items.append(sub_items.pop())
 
-        print("STILL SUBITEMS", [p.type for p in sub_items])
+        #print("STILL SUBITEMS", [p.type for p in sub_items])
         if sub_items:
             # If none of the text was unhandled, don't use "section"
             if not any(p.type.endswith("unhandled") for p in sub_items):
-                print("ALL SUBDATA IS GOOD", sub_items)
+                #print("ALL SUBDATA IS GOOD", sub_items)
                 for item in sub_items:
                     self.add_parsed(parsed, item.type, item.values, item.orig)
             else:
@@ -1488,9 +1493,9 @@ class QuoteParser():
             return text
         res, new_text = res
         orig = text[:len(text)-len(new_text)]
-        print("LABEL", label)
-        print("ORIG:", [orig])
-        print("RES", res)
+        #print("LABEL", label)
+        #print("ORIG:", [orig])
+        #print("RES", res)
 
         # Temporary - don't parse subdata for usenet stuff
 #        if "{{monospace" in text and "Usenet" in text:
@@ -1509,7 +1514,7 @@ class QuoteParser():
             return new_text
 
         sub_items = self.parse_text(sub_text, parse_names=True, parse_unlabeled_names=False, parse_sections=False)
-        print("SUB ITEMS", [label, sub_text, sub_items])
+        #print("SUB ITEMS", [label, sub_text, sub_items])
         # If everything inside the sub item is just text, ignore it
         #if re.search(r"\[(//|http)", sub_text) \
 
@@ -1517,7 +1522,7 @@ class QuoteParser():
         if "unhandled" in all_types:
 #        if all_types == {"unhandled"} or all_types == {"unhandled", "journal"} or \
 #                (len(all_types)>1 and not all_types-{"brackets", "unhandled", "separator", "italics", "parenthesis", "bold", "year", "paren"}):
-            print("CONSOLIDATING", label, all_types, sub_text)
+            #print("CONSOLIDATING", label, all_types, sub_text)
 
             if label in ["url", "link"]:
                 self.add_parsed(parsed, label + "::text", [sub_text])
@@ -1548,7 +1553,7 @@ class QuoteParser():
 #        if not parsed and parsed[-1][0] == "section":
 #            return
 
-        print("Checking for countables", parsed)
+        #print("Checking for countables", parsed)
 
         countable_start = None
         for idx, item in enumerate(parsed):
@@ -1558,13 +1563,13 @@ class QuoteParser():
             elif countable_start is not None and item.type not in ["separator", "section", "url", "link"]:
                 # Fail on countable, non-countable, section
                 # TODO: handle this failure better?
-                print("MERGE FAILED: found non-countable between countable and section")
+                #print("MERGE FAILED: found non-countable between countable and section")
                 return
 
         if countable_start is None:
             return True
 
-        print("Found countable", parsed[countable_start])
+        #print("Found countable", parsed[countable_start])
 
         # what about (italics::unhandled, italics::url::page) ?
         # or (italics::url::unhandled, italics::url::page)?
@@ -1572,18 +1577,18 @@ class QuoteParser():
         # Special handling for "url", "url::countable"
         parts = parsed[countable_start].type.split("::")
         if any(x in parts for x in ["url", "link"]):
-            print("FOUND CHILD, looking for parent", parts)
+            #print("FOUND CHILD, looking for parent", parts)
             countable_start -= 1
             if not parsed[countable_start].type.endswith(("url", "link")):
-                print("MERGE FAILED: preceeding parsed item is not root url/link", parsed[countable_start].type)
+                #print("MERGE FAILED: preceeding parsed item is not root url/link", parsed[countable_start].type)
                 return
             parts = parsed[countable_start].type.split("::")
 
         if countable_start>0 and len(parts)>1:
-            print("FOUND CHILD, checking if it's the first child", parts)
+            #print("FOUND CHILD, checking if it's the first child", parts)
             countable_start -= 1
             if parsed[countable_start].type.startswith(parts[0]):
-                print("MERGE FAILED: preceeding parsed item looks like a part of the countable", parsed[countable_start].type)
+                #print("MERGE FAILED: preceeding parsed item looks like a part of the countable", parsed[countable_start].type)
                 return
 
         orig_text = self.parsed_to_text(parsed[countable_start:])
@@ -1648,7 +1653,7 @@ class QuoteParser():
                     if p.values[0].lower() in self.ignore_unhandled:
                         parsed[idx] = p._replace(type="separator")
                     elif not no_recursion:
-                        print("rescanning", p)
+                        #print("rescanning", p)
                         # Check if the "unhandled" text matches an allow-listed journal, publisher, etc
                         new_items = self.parse_text(p.values[0], parse_names=True, parse_unlabeled_names=False, _recursive=True)
                         new_good_items = [ np for np in new_items if np.type != "separator" ]
@@ -1780,8 +1785,8 @@ class QuoteParser():
         # TODO: "unhandled" after "location" may be publisher
 
         if text:
-            print(orig_text)
-            print(parsed)
+            #print(orig_text)
+            #print(parsed)
             raise ValueError("Unhandled text", orig_text, parsed, text)
 
         return parsed
@@ -1795,7 +1800,7 @@ class QuoteParser():
         all_types = { k for k, *vs in parsed if k != "separator" }
         # TODO: if parsed does not contain 'author' and does 'unhandled' and 'publisher' or 'journal' - rescan, but check for author first
         if "author" not in all_types and "unhandled" in all_types and ("journal" in all_types or "publisher" in all_types):
-            print("RESCANNING, no author and unhandled")
+            #print("RESCANNING, no author and unhandled")
             source_before_author=False
             parsed = self.parse_text(clean_text, source_before_author=source_before_author)
 

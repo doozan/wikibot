@@ -598,7 +598,7 @@ class NameLabeler():
         name_seps[idx-1] = (name_seps[idx-1][0], "")
 
         invalid_text = prev_sep + "".join(sum(map(list, name_seps[idx:]), [])) + post_text
-        print("INVALID", invalid_text, name_seps)
+        #print("INVALID", invalid_text, name_seps)
 
         # And re-run the processor with only the valid names
         command_idxs = self._make_commands(name_seps[:idx], init_command)

@@ -116,6 +116,9 @@ def get_passage_params(passage_wikilines, translation_wikilines, warn, handle_ux
 
     if wiki_contains("|", res["passage"]):
         warn("pipe_in_passage", res["passage"])
+        #if "{" not in res["passage"] and "[" not in res["passage"]:
+        #    return
+        #raise ValueError(res)
         return
 
     if wiki_contains("|", res.get("translation", "")):
@@ -214,6 +217,7 @@ class QuoteFixer():
         self._log.append(("autofix_" + code, page))
 
     def warn(self, code, section, details=None):
+        #print("warn", code)
         page = list(section.lineage)[-1]
         self._log.append((code, page, details))
 
@@ -229,9 +233,9 @@ class QuoteFixer():
 
     def get_quote_params(self, text):
 
-        print("___")
-        print(text)
-        print("PARSING")
+        #print("___")
+        #print(text)
+        #print("PARSING")
 
         # Fail if comments
         if "<!--" in text or "-->" in text:
@@ -247,25 +251,25 @@ class QuoteFixer():
 
         transformer = self.get_transformer(fingerprint)
         if not transformer:
-            print("1UNHANDLED:", fingerprint)
+            #print("1UNHANDLED:", fingerprint)
             if any(p.type.endswith("unhandled") for p in parsed):
                 fingerprint = self.get_fingerprint(parsed, condense_unhandled=True)
                 transformer = self.get_transformer(fingerprint)
 
             if not transformer:
-                print("2UNHANDLED:", fingerprint)
+                #print("2UNHANDLED:", fingerprint)
                 return
 
         handler = transformer["_handler"]
 
-        print("FINGERPRINT:", fingerprint)
+        #print("FINGERPRINT:", fingerprint)
         self.apply_transformation(parsed, transformer)
 
         params = handler(self, parsed)
-        if params:
-            print("PARAMS:", params)
-        else:
-            print("NOPARAMS", parsed)
+        #if params:
+        #    print("PARAMS:", params)
+        #else:
+        #    print("NOPARAMS", parsed)
 
         self.cleanup_params(params)
 
@@ -386,11 +390,16 @@ class QuoteFixer():
         to_remove = []
 
         for idx, wikiline in enumerate(section.content_wikilines):
+
             m = re.match(BARE_QUOTE_LINE_RX, wikiline)
             if not m:
                 continue
 
             prefix = m.group('prefix')
+
+#            if "<!--" in wikiline or "-->" in wikiline:
+#                self.warn("html_comment", section, wikiline)
+#                continue
 
             params = self.get_quote_params(m.group('quote'))
 
@@ -433,6 +442,8 @@ class QuoteFixer():
         new_wikiline = [ prefix + ":" + " {{quote|" + lang_id ]
 
         if lang_id == "en" and passage_params.get("translation"):
+#            print("RENAMING translation to footer")
+#            passage_params = {('footer' if k == 'translation' else k): v for k, v in passage_params.items()}
             self.warn("english_has_translation", section, passage_params)
             return
 
@@ -454,6 +465,8 @@ class QuoteFixer():
 
     def get_new_wikiline(self, prefix, section, params, passage_params, template_override=None):
 
+        #print("XXXXXXXXXXXXXXX")
+
         lang_id = ALL_LANGS.get(section._topmost.title)
 
         if template_override:
@@ -464,12 +477,15 @@ class QuoteFixer():
             template = template_type + "-" + source
 
             if not self.is_valid_template(template, params):
-                print("BAD TEMPLATE", template, params)
+                #print("BAD TEMPLATE", template, params)
                 return
 
         new_wikiline = [ prefix + " {{" + template + "|" + lang_id + "|" + "|".join([f"{k}={v}" for k,v in params.items()]) ]
 
         if lang_id == "en" and passage_params.get("translation"):
+#            print("RENAMING translation to footer")
+#            passage_params = {('footer' if k == 'translation' else k): v for k, v in passage_params.items()}
+#            print(passage_params)
             self.warn("english_has_translation", section, passage_params)
             return
 
@@ -483,6 +499,7 @@ class QuoteFixer():
             new_wikiline.append(f"|{k}={passage_params[k]}")
 
         new_wikiline[-1] += "}}"
+        #print(new_wikiline)
         return "\n".join(new_wikiline)
 
 
@@ -519,7 +536,7 @@ class QuoteFixer():
 
         title = params.get("title")
         if title and not self.is_valid_title(title):
-            print("BAD TITLE", title)
+            #print("BAD TITLE", title)
             return False
 
         if template in ["quote-book", "cite-book"]:
@@ -532,7 +549,7 @@ class QuoteFixer():
                 return True
 
         elif template in ["quote-journal", "cite-journal"]:
-            print("CHECKING JOURNAL")
+            #print("CHECKING JOURNAL")
             if all(x in params for x in ["journal"]) and sum(1 for x in ["year", "date"] if x in params)==1:
                 return True
             self.dprint("incomplete journal entry")
@@ -548,7 +565,7 @@ class QuoteFixer():
                 return True
             self.dprint("incomplete song entry")
 
-        print("INVALID TEMPLATE", template, params)
+        #print("INVALID TEMPLATE", template, params)
 
         #raise ValueError("invalid template", template, params)
         return False
@@ -722,11 +739,11 @@ class QuoteFixer():
     def generic_handler(self, parsed, source, allowed_params):
         details = { "_source": source }
 
-        print("Parsed", parsed)
+        #print("Parsed", parsed)
 
         def save(k,v):
             if k in details:
-                print("dup value", k, v, parsed)
+                #print("dup value", k, v, parsed)
                 details["__failed_dup_value"] = True
             details[k] = v
 
@@ -735,12 +752,12 @@ class QuoteFixer():
             if p.type == "classifier":
                 classifier_type = list(p.values[0].keys())
                 if classifier_type != [source]:
-                    print("MISMATCH classifier/source", classifier_type, source)
+                    #print("MISMATCH classifier/source", classifier_type, source)
                     return
                 continue
 
             if p.type.startswith("_maybe_"):
-                print("MAYBE", p)
+                #print("MAYBE", p)
                 if self.aggressive:
                     p = p._replace(type=p.type[len("_maybe_"):])
                 else:
@@ -816,8 +833,8 @@ class QuoteFixer():
                     save(p.type + "s", "; ".join(p.values))
 
             elif p.type == "manual_review":
-                print(parsed)
-                print("MANUAL_REVIEW:", p.values[0])
+                #print(parsed)
+                #print("MANUAL_REVIEW:", p.values[0])
                 details["__failed_needs_manual_review"] = True
 
             else:
@@ -831,7 +848,7 @@ class QuoteFixer():
                         else:
                             save(p.type, p.values.orig)
                     else:
-                        print("generic unhandled multi-values", p)
+                        #print("generic unhandled multi-values", p)
                         return
                         raise ValueError("generic unhandled multi-values", p)
                 else:

@@ -147,6 +147,41 @@ def test_add_missing_rfdef():
     assert res == expected
 
 
+def test_subsense_bad_quote_prefix():
+
+    text = """\
+==English==
+
+===Verb===
+{{en-verb}}
+
+# {{lb|en|MLE}} To [[arrange]], to [[organise]], to [[fix]].
+#* {{quote-av|en|date=2022-06-02|time=21:20|director=Teddy Nygh|writer=Gabrielle Wood|medium=TV|title=PRU|series=1|number=2|actor=Billy Myagi|role=Malachi|passage=MALACHI: Are you two fucking mad? Listen, you need to '''pattern''' up, you know?}}
+## To do or perform an activity
+##*: {{quote-song|en|date=2019-03-01|artist=Little Simz|album=GREY Area (Japan exclusive)|track=5|title=Venom|passage=Oh, you mad? Then come at me, you prick. Make a move, better '''pattern''' it quick.}}
+"""
+
+    expected = """\
+==English==
+
+===Verb===
+{{en-verb}}
+
+# {{lb|en|MLE}} To [[arrange]], to [[organise]], to [[fix]].
+#* {{quote-av|en|date=2022-06-02|time=21:20|director=Teddy Nygh|writer=Gabrielle Wood|medium=TV|title=PRU|series=1|number=2|actor=Billy Myagi|role=Malachi|passage=MALACHI: Are you two fucking mad? Listen, you need to '''pattern''' up, you know?}}
+## To do or perform an activity
+##* {{quote-song|en|date=2019-03-01|artist=Little Simz|album=GREY Area (Japan exclusive)|track=5|title=Venom|passage=Oh, you mad? Then come at me, you prick. Make a move, better '''pattern''' it quick.}}
+"""
+
+    summary = []
+    res = fixer.process(text, "page", summary)
+    if summary:
+        print("------")
+        print(summary)
+        print("------")
+    print("XXXXXXXXXXXXXXXXXXXXXXXXXXX", summary)
+    assert res == expected
+
 
 
 def test_merge_nyms():

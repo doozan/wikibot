@@ -1,4 +1,4 @@
-from ..section_to_links import extract_titles, get_links, section_to_links, brackets_to_links
+from ..section_to_links import extract_titles, get_links, section_to_links, brackets_to_links, extract_refs
 import mwparserfromhell as mwparser
 import enwiktionary_sectionparser as sectionparser
 
@@ -14,6 +14,14 @@ def test_brackets_to_links():
     assert brackets_to_links("en", "[[foo]][[bar]]") == "{{l|en|foo}}{{l|en|bar}}"
     assert brackets_to_links("en", "[[foo]]test[[bar]]") == "{{l|en|foo|alt=footest}}{{l|en|bar}}"
 
+def test_extract_refs():
+
+    assert extract_refs(None, '''* {{l|en|link}} <ref name="test"/>''') ==  (['<<name:test>>'], '* {{l|en|link}} ##REF0##')
+    assert extract_refs(None, '''* {{l|en|link}} <ref name='test'/>''') == (['<<name:test>>'], '* {{l|en|link}} ##REF0##')
+    assert extract_refs(None, '''* {{l|en|link}} <ref name=test/>''') == (['<<name:test>>'], '* {{l|en|link}} ##REF0##')
+    assert extract_refs(None, '''* {{l|en|link}} <ref name=test>ref value</ref>''') == (['<<name:test>>ref value'], '* {{l|en|link}} ##REF0##')
+
+
 def test_extract_titles():
 
     page_text = """\
@@ -28,24 +36,28 @@ def test_extract_titles():
 
 
     assert extract_titles(section, "* {{q|test}}") == (("test",), "")
+    assert extract_titles(section, "{{q|test}}") == (("test",), "")
     assert extract_titles(section, "*    {{qual|test}}    ") == (("test",), "")
-    assert extract_titles(section, "* {{q|test|test2}}") == ((None,), "* {{q|test|test2}}")
+    assert extract_titles(section, "* {{q|test|test2}}") == (("test", "test2"), "")
+    assert extract_titles(section, "* {{q|test}}: foo, bar")[0] == ("test",)
 
+    assert extract_titles(section, "* {{q|test}} foo, bar")[0] == (None,)
     assert extract_titles(section, "** {{q|test}}")[0] == (None,)
-    assert extract_titles(section, "{{q|test}}")[0] == ("test",)
 
     assert extract_titles(section, "{{sense|test}}")[0] == ("test",)
+    assert extract_titles(section, "{{sense|test}}:")[0] == ("test",)
 
-    assert extract_titles(section, "* {{sense|test}} foo, bar") == (("test",), " foo, bar")
+    assert extract_titles(section, "* {{sense|test}} foo, bar") == (("test",), "foo, bar")
+    assert extract_titles(section, "* {{sense|test}}: foo, bar") == (("test",), "foo, bar")
 
-    assert extract_titles(section, "* {{q|test}}: foo, bar")[0] == ("test",)
-    assert extract_titles(section, "* {{q|test}} foo, bar")[0] == (None,)
 
     assert extract_titles(section, "{{col3|en|title=test|foo|bar}}") == (('test',), '{{col3|en|foo|bar}}')
 
 
-    assert extract_titles(section, "* {{s|island in Hong Kong}} {{l|en|Aberdeen Island}}") == (('island in Hong Kong',), ' {{l|en|Aberdeen Island}}')
-    assert extract_titles(section, "* {{sense|test1|test2}} foo, bar") == (("test1", "test2"), " foo, bar")
+    assert extract_titles(section, "* {{s|island in Hong Kong}} {{l|en|Aberdeen Island}}") == (('island in Hong Kong',), '{{l|en|Aberdeen Island}}')
+    assert extract_titles(section, "* {{sense|test1|test2}} foo, bar") == (("test1", "test2"), "foo, bar")
+
+    assert extract_titles(section, "* {{lb|en|test1|_|test2}} foo, bar") == (("test1", "test2"), "foo, bar")
 
     #assert extract_titles(section, "{{der-top|test}}") == "test"
     #assert extract_titles(section, "{{der-top}}") == ""
@@ -83,6 +95,7 @@ def test_get_links():
     assert test("* [[test]], [[test2]] {{q|foo}}") == None
 
     assert test("* {{l|en|link|alttext}}") == ["link<alt:alttext>"]
+
 
 
 
@@ -187,7 +200,7 @@ def test_section_to_links2():
     section = sectionparser.parse(page_text, "foo").filter_sections()[1]
     #pos = sectionparser.parse_pos(section)
 
-    assert section_to_links(section) == None
+    assert section_to_links(section) == {None: ['Oldowan', 'Chellian<q:dated><ref:{{R:American Heritage Dictionary|edition=1971|page=1}}>', 'Lower Acheulean<q:nowadays><ref:<<name:oxf>>{{R:OCD2|page=1}}>', 'Chellean<ref:<<name:RH>>{{R:RHCD|page=1}}>']}
 
 
 

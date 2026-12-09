@@ -19,7 +19,7 @@ from autodooz.quotes.name_labeler import NameLabeler
 from autodooz.quotes.names import countable_pattern
 from autodooz.quotes.parser import QuoteParser
 from collections import defaultdict
-from enwiktionary_parser.utils import nest_aware_split, nest_aware_resplit
+from autodooz.utils import nest_aware_resplit, nest_aware_split
 from autodooz.quotes.names import disallowed_name_words, disallowed_journal_words, disallowed_publisher_words, disallowed_location_words
 disallowed_words = {
     'j': disallowed_journal_words,

@@ -18,8 +18,10 @@ endif
 #ALWAYS := -always
 ALWAYS := 
 
-DATETAG := $(shell curl -s https://dumps.wikimedia.org/enwiktionary/ | grep '>[0-9]*/<' | cut -b 10-17 | tail -1)
-DATETAG_PRETTY := $(shell date --date="$(DATETAG)" +%Y-%m-%d)
+BASE_URL := https://dumps.wikimedia.org/other/mediawiki_content_current/enwiktionary/
+DATETAG_PRETTY := 2026-12-01
+#DATETAG_PRETTY := $(shell curl -s $(BASE_URL) | grep '>[0-9-]*/<' | tail -1 | cut -b 10-19)
+DATETAG := $(subst -,,$(DATETAG_PRETTY))
 
 SPANISH_DATA := ../spanish_data
 DRAEDATA := ../drae_data
@@ -85,13 +87,15 @@ LIST_PRONUNCIATION_ERRORS := $(PYPATH) ./list_pronunciation_errors.py
 LIST_REFERENCES_ERRORS := $(PYPATH) ./list_references_errors.py
 LIST_SECTIONLIST_ERRORS := $(PYPATH) ./list_sectionlist_parser_errors.py
 LIST_MISSING_PREP := $(PYPATH) ./list_missing_es_prep.py
+LIST_MISSING_IDIOMS := $(PYPATH) ./list_missing_es_idioms.py
 
-EXTERNAL := ../..
+EXTERNAL := ..
 PUT := $(PYPATH) $(EXTERNAL)/put.py
 FUN_REPLACE := $(PYPATH) $(EXTERNAL)/fun_replace.py
 TLFI_LEMMAS := $(EXTERNAL)/tlfi.lemmas
 DICCONSPREP := $(EXTERNAL)/DiccConsPrep.json
-
+DILEA_LEMMAS := $(EXTERNAL)/dilea.lemmas.tsv
+DILEA_SORTORDER := $(EXTERNAL)/dilea.sortorder
 
 # prefix for list files
 LIST := $(BUILDDIR)/.list.
@@ -133,7 +137,7 @@ $(BUILDDIR)/es-es.drae.sortorder: $(DRAEDATA)/drae.freq.csv
 
 $(BUILDDIR)/%.pages: $(BUILDDIR)/%.txt.bz2
 >   @echo "Making $@..."
->   bzcat $< | perl -ne '/^_____([^_]+):[^_]+_____$$/ && print "$$1\n"' > $@.unsorted
+>   lbzcat $< | perl -ne '/^_____([^_]+):[^_]+_____$$/ && print "$$1\n"' > $@.unsorted
 >   sort -u $@.unsorted > $@.sorted
 >   $(RM) $@.unsorted
 >   mv $@.sorted $@
@@ -261,7 +265,7 @@ $(LIST)es_missing_lemmas: $(BUILDDIR)/es-en.enwikt.lemmas $(BUILDDIR)/es-es.drae
 >   echo "$$SUMMARY as of $(DATETAG_PRETTY) ($$COUNT entries); sorted by lemma frequency" > $@.wiki
 >   cat $@.wiki.base >> $@.wiki
 
->   $(PUT) -textonly -force "-title:$$DEST" -file:$@.wiki -summary:"Updated with $(DATETAG_PRETTY) data"
+>   echo $(PUT) -textonly -force "-title:$$DEST" -file:$@.wiki -summary:"Updated with $(DATETAG_PRETTY) data"
 >   $(RM) $@.formonly $@.sorted_az $@.wiki.base
 >   mv $@.wiki $@
 
@@ -353,6 +357,29 @@ $(LIST)es_missing_prep: $(BUILDDIR)/es-en.enwikt.txt.bz2 $(BUILDDIR)/es-en.enwik
 >   $(RM) $@.ignore $@.wiki $@.wiki.base
 >   touch $@
 
+$(LIST)es_missing_idioms: $(BUILDDIR)/es-en.enwikt.txt.bz2 $(BUILDDIR)/es-en.enwikt.allforms.csv
+>   @echo "Making $@..."
+>   DEST="User:JeffDoozan/lists/es_missing_idioms"
+>   SUMMARY="Comparison of Wiktionary and [http://www.diccionariodilea.es Diccionario de locuciones idiomáticas del español actual (DiLEA)]"
+>
+>   $(GETIGNORE) "$$DEST" > $@.ignore
+>
+>   $(LIST_MISSING_IDIOMS) \
+>       --limit 250 \
+>       --wiki-forms $(BUILDDIR)/es-en.enwikt.allforms.csv \
+>       --drae-links $(DRAEDATA)/drae.links \
+>       --sortorder $(DILEA_SORTORDER) \
+>       --lemmas $(DILEA_LEMMAS) \
+>       --ignore $@.ignore \
+>       > $@.wiki.base
+>
+>   echo "$$SUMMARY" > $@.wiki
+>   echo "updated $(DATETAG_PRETTY)" >> $@.wiki
+>   cat $@.wiki.base >> $@.wiki
+>   $(PUT) -textonly -force "-title:$$DEST" -file:$@.wiki -summary:"Updated with $(DATETAG_PRETTY) data"
+>
+>   $(RM) $@.ignore $@.wiki $@.wiki.base
+>   touch $@
 
 
 $(LIST)es_drae_errors: $(BUILDDIR)/es-en.enwikt.txt.bz2 $(SPANISH_DATA)/es-en.data
@@ -529,7 +556,7 @@ $(LIST)bare_ux: $(BUILDDIR)/all-en.enwikt.txt.bz2
 >   touch $@
 
 $(LIST)bad_template_params $(BUILDDIR)/bad_template_calls.json &: $(BUILDDIR)/all-en.enwikt.txt.bz2 $(BUILDDIR)/template_data.json $(BUILDDIR)/redirects.tsv
->   @echo "Running $@..."
+>   echo "Running $@..."
 
 >   $(LIST_BAD_TEMPLATE_PARAMS) $(SAVE) --wxt $< --templates $(word 2,$^) --redirects $(word 3,$^) --dump-json $(BUILDDIR)/bad_template_calls.json
 >   touch $@
@@ -641,11 +668,13 @@ $(FIX)check_references:
 >   echo $$LINKS > $@
 
 
+
+
 $(FIX)section_headers:
 >   @
 >   SRC="User:JeffDoozan/lists/section_headers/fixes"
 >   FIX="--fix cleanup_sections --log-fixes $@.fixes --log-matches $@.matches --config etc/autodooz-fixes.py"
->   MAX=1000
+>   MAX=2000
 
 >   LINKS=`$(GETLINKS) $$SRC | sort -u | wc -l`
 >   [ $$LINKS -gt $$MAX ] && echo "Not running $@ too many links: $$LINKS > $$MAX" && exit 1
@@ -657,7 +686,7 @@ $(FIX)section_levels:
 >   @
 >   SRC="User:JeffDoozan/lists/section_levels/fixes"
 >   FIX="--fix cleanup_sections --log-fixes $@.fixes --log-matches $@.matches --config etc/autodooz-fixes.py"
->   MAX=1900
+>   MAX=5000
 
 >   LINKS=`$(GETLINKS) $$SRC | sort -u | wc -l`
 >   [ $$LINKS -gt $$MAX ] && echo "Not running $@ too many links: $$LINKS > $$MAX" && exit 1
@@ -669,7 +698,7 @@ $(FIX)section_order:
 >   @
 >   SRC="User:JeffDoozan/lists/section_order/fixes"
 >   FIX="--fix cleanup_sections --log-fixes $@.fixes --log-matches $@.matches --config etc/autodooz-fixes.py"
->   MAX=850
+>   MAX=2000
 
 >   LINKS=`$(GETLINKS) $$SRC | sort -u | wc -l`
 >   [ $$LINKS -gt $$MAX ] && echo "Not running $@ too many links: $$LINKS > $$MAX" && exit 1
@@ -705,7 +734,7 @@ $(FIX)es_missing_entry:
 >   @
 >   SRC="User:JeffDoozan/lists/es/forms/missing_entry_autofix"
 >   FIX="--fix es_add_forms --log-fixes $@.fixes --log-matches $@.matches --config etc/autodooz-fixes.py"
->   MAX=200
+>   MAX=600
 
 >   LINKS=`$(GETLINKS) $$SRC | sort -u | wc -l`
 >   [ $$LINKS -gt $$MAX ] && echo "Not running $@ too many links: $$LINKS > $$MAX" && exit 1
@@ -717,7 +746,7 @@ $(FIX)es_missing_pos:
 >   @
 >   SRC="User:JeffDoozan/lists/es/forms/missing_pos_autofix"
 >   FIX="--fix es_add_forms --log-fixes $@.fixes --log-matches $@.matches --config etc/autodooz-fixes.py"
->   MAX=300
+>   MAX=600
 
 >   LINKS=`$(GETLINKS) $$SRC | sort -u | wc -l`
 >   [ $$LINKS -gt $$MAX ] && echo "Not running $@ too many links: $$LINKS > $$MAX" && exit 1
@@ -785,7 +814,7 @@ $(FIX)es_form_overrides:
 $(FIX)bare_quotes:
 >   SRC="User:JeffDoozan/lists/bare_quotes/fixes"
 >   FIX="--fix bare_quotes --log-fixes $@.fixes --log-matches $@.matches --config etc/autodooz-fixes.py"
->   MAX=200
+>   MAX=300
 
 >   LINKS=`$(GETLINKS) $$SRC | sort -u | wc -l`
 >   [ $$LINKS -gt $$MAX ] && echo "Not running $@ too many links: $$LINKS > $$MAX" && exit 1
@@ -818,7 +847,7 @@ $(FIX)quote_with_bare_passage: $(BUILDDIR)/template_data.json $(BUILDDIR)/redire
 $(FIX)sense_bylines:
 >   SRC="User:JeffDoozan/lists/sense_bylines/fixes"
 >   FIX="--fix sense_bylines --log-fixes $@.fixes --log-matches $@.matches --config etc/autodooz-fixes.py"
->   MAX=2000
+>   MAX=5000
 
 >   LINKS=`$(GETLINKS) $$SRC | sort -u | wc -l`
 >   [ $$LINKS -gt $$MAX ] && echo "Not running $@ too many links: $$LINKS > $$MAX" && exit 1
@@ -829,7 +858,7 @@ $(FIX)sense_bylines:
 $(FIX)pronunciation:
 >   SRC="User:JeffDoozan/lists/pronunciation/fixes"
 >   FIX="--fix pronunciation --log-fixes $@.fixes --log-matches $@.matches --config etc/autodooz-fixes.py"
->   MAX=1000
+>   MAX=2000
 
 >   LINKS=`$(GETLINKS) $$SRC | sort -u | wc -l`
 >   [ $$LINKS -gt $$MAX ] && echo "Not running $@ too many links: $$LINKS > $$MAX" && exit 1
@@ -840,7 +869,7 @@ $(FIX)pronunciation:
 $(FIX)bare_ux:
 >   SRC="User:JeffDoozan/lists/bare_ux/fixes"
 >   FIX="--fix bare_ux --log-fixes $@.fixes --log-matches $@.matches --config etc/autodooz-fixes.py"
->   MAX=200
+>   MAX=250
 
 >   LINKS=`$(GETLINKS) $$SRC | sort -u | wc -l`
 >   [ $$LINKS -gt $$MAX ] && echo "Not running $@ too many links: $$LINKS > $$MAX" && exit 1
@@ -861,7 +890,7 @@ $(FIX)rq_templates: $(BUILDDIR)/rq_template_params.json
 $(FIX)template_params: $(BUILDDIR)/template_data.json
 >   SRC="User:JeffDoozan/lists/template_params/fixes"
 >   FIX="--fix bad_template_params --log-fixes $@.fixes --log-matches $@.matches --config etc/autodooz-fixes.py"
->   MAX=2000
+>   MAX=1000
 
 >   LINKS=`$(GETLINKS) $$SRC | sort -u | wc -l`
 >   [ $$LINKS -gt $$MAX ] && echo "Not running $@ too many links: $$LINKS > $$MAX" && exit 1
@@ -872,7 +901,7 @@ $(FIX)template_params: $(BUILDDIR)/template_data.json
 $(FIX)missing_taxlinks: $(BUILDDIR)/local_taxons.tsv $(BUILDDIR)/external_taxons.tsv
 >   SRC="User:JeffDoozan/lists/missing_taxlink/fixes"
 >   FIX="--fix missing_taxlinks --log-fixes $@.fixes --log-matches $@.matches --config etc/autodooz-fixes.py"
->   MAX=200
+>   MAX=2000
 
 >   LINKS=`$(GETLINKS) $$SRC | sort -u | wc -l`
 >   [ $$LINKS -gt $$MAX ] && echo "Not running $@ too many links: $$LINKS > $$MAX" && exit 1
@@ -898,7 +927,7 @@ $(BUILDDIR)/.update_langs:
 >   date > $@
 
 # Lists that run in less that 30 minutes on single core
-fast_lists: $(patsubst %,$(LIST)%,es_drae_errors es_missing_drae es_forms_with_data es_maybe_forms es_missing_lemmas es_missing_ety es_untagged_demonyms es_duplicate_passages es_mismatched_passages es_verbs_missing_type ismo_ista es_coord_terms es_usually_plural es_split_verb_data es_drae_mismatched_genders es_form_overrides fr_missing_tlfi missing_audio es_missing_prep)
+fast_lists: $(patsubst %,$(LIST)%,es_drae_errors es_missing_drae es_forms_with_data es_maybe_forms es_missing_lemmas es_missing_ety es_untagged_demonyms es_duplicate_passages es_mismatched_passages es_verbs_missing_type ismo_ista es_coord_terms es_usually_plural es_split_verb_data es_drae_mismatched_genders es_form_overrides fr_missing_tlfi missing_audio es_missing_prep es_missing_idioms)
 
 # Lists that take more than 30 minutes on single core
 slow_lists: $(patsubst %,$(LIST)%, section_header_errors section_level_errors section_order_errors sense_bylines pronunciation_errors references_errors sectionlist_errors unbalanced_delimiters missing_taxlinks t9n_problems convert_list_to_col es_missing_forms def_template_in_ety quote_with_bare_passage bare_ux missing_headers fr_missing_lemmas mismatched_headlines template_stats bad_template_params )
@@ -909,7 +938,7 @@ slow_lists_no_fixes: $(patsubst %,$(LIST)%, local_taxons external_taxons possibl
 lists: /var/local/wikt/wikt.sentences.tgz /var/local/wikt/spa.sentences.tgz fast_lists slow_lists slow_lists_no_fixes
 
 # Fixes that are safe to run automatically and without supervision
-autofixes: $(BUILDDIR)/.update_langs $(patsubst %,$(FIX)%,fr_missing_tlfi t9n_consolidate_forms t9n_remove_gendertags es_drae_wrong es_drae_missing section_headers section_levels section_order es_form_overrides cs_list_to_col es_list_to_col mt_list_to_col pl_list_to_col zlw-opl_list_to_col quote_with_bare_passage bare_ux sense_bylines punc_refs missing_headers pronunciation references check_references)
+autofixes: $(BUILDDIR)/.update_langs $(patsubst %,$(FIX)%,fr_missing_tlfi t9n_consolidate_forms t9n_remove_gendertags es_drae_wrong es_drae_missing section_headers section_levels section_order es_form_overrides cs_list_to_col es_list_to_col mt_list_to_col pl_list_to_col zlw-opl_list_to_col quote_with_bare_passage bare_ux sense_bylines missing_headers pronunciation references check_references)
 
 # Fixes that may make mistakes and need human supervision
 otherfixes: $(patsubst %,$(FIX)%,es_missing_entry es_missing_pos es_missing_sense es_unexpected_form template_params missing_taxlinks)
