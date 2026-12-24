@@ -58,7 +58,7 @@ LIST_SECTION_HEADER_ERRORS := $(PYPATH) ./list_section_header_errors.py
 LIST_SECTION_ORDER_ERRORS := $(PYPATH) ./list_section_order_errors.py
 LIST_SECTION_LEVEL_ERRORS := $(PYPATH) ./list_section_level_errors.py
 LIST_DRAE_ERRORS := $(PYPATH) ./list_drae_errors.py
-LIST_MISSING_DRAE := $(PYPATH) ./list_missing_drae.py
+LIST_MISSING_LEMMAS := $(PYPATH) ./list_missing_lemmas.py
 LIST_DRAE_MISMATCHED_GENDERS := $(PYPATH) ./list_drae_mismatched_genders.py
 LIST_ES_FORM_OVERRIDES := $(PYPATH) ./list_es_form_overrides.py
 LIST_BARE_QUOTES := $(PYPATH) ./list_bare_quotes.py
@@ -307,21 +307,20 @@ $(LIST)fr_missing_tlfi: $(BUILDDIR)/fr-en.enwikt.txt.bz2 $(BUILDDIR)/fr-en.enwik
 >   $(RM) $@.with_tlf $@.without_tlfi $@.wiki.base
 >   mv $@.wiki $@
 
-$(LIST)es_missing_drae: $(BUILDDIR)/es-en.enwikt.allforms.csv
->   @echo "Making $@..."
->   DEST="User:JeffDoozan/lists/es_missing_drae"
->   SUMMARY="DRAE entries missing from Wiktionary"
+$(LIST)es_missing_lemmas: $(BUILDDIR)/es-en.enwikt.allforms.csv
+>   echo "Making $@..."
+>   DEST="User:JeffDoozan/lists/es_missing_lemmas"
+>   SUMMARY="Lemmas found in other dictionaries that are missing from Wiktionary"
 >
 >   $(GETIGNORE) "$$DEST" > $@.ignore
 >
->   $(LIST_MISSING_DRAE) \
->       --min-use 1800 \
+>   $(LIST_MISSING_LEMMAS) \
+>       --limit 400 \
+>       --min-len 3 \
 >       --wiki-forms $(BUILDDIR)/es-en.enwikt.allforms.csv \
 >       --wiki-data $(BUILDDIR)/es-en.enwikt.data \
->       --drae-links $(DRAEDATA)/drae.links \
->       --drae-data $(DRAEDATA)/drae.data \
->       --freq $(DRAEDATA)/drae.freq.csv \
->       --counts $(DRAEDATA)/drae.txt \
+>       --data $(DRAEDATA)/combined.data \
+>       --freq $(DRAEDATA)/combined.freq.tsv \
 >       --ignore $@.ignore \
 >       > $@.wiki.base
 >
@@ -927,7 +926,7 @@ $(BUILDDIR)/.update_langs:
 >   date > $@
 
 # Lists that run in less that 30 minutes on single core
-fast_lists: $(patsubst %,$(LIST)%,es_drae_errors es_missing_drae es_forms_with_data es_maybe_forms es_missing_lemmas es_missing_ety es_untagged_demonyms es_duplicate_passages es_mismatched_passages es_verbs_missing_type ismo_ista es_coord_terms es_usually_plural es_split_verb_data es_drae_mismatched_genders es_form_overrides fr_missing_tlfi missing_audio es_missing_prep es_missing_idioms)
+fast_lists: $(patsubst %,$(LIST)%,es_drae_errors es_missing_lemmas es_forms_with_data es_maybe_forms es_missing_lemmas es_missing_ety es_untagged_demonyms es_duplicate_passages es_mismatched_passages es_verbs_missing_type ismo_ista es_coord_terms es_usually_plural es_split_verb_data es_drae_mismatched_genders es_form_overrides fr_missing_tlfi missing_audio es_missing_prep es_missing_idioms)
 
 # Lists that take more than 30 minutes on single core
 slow_lists: $(patsubst %,$(LIST)%, section_header_errors section_level_errors section_order_errors sense_bylines pronunciation_errors references_errors sectionlist_errors unbalanced_delimiters missing_taxlinks t9n_problems convert_list_to_col es_missing_forms def_template_in_ety quote_with_bare_passage bare_ux missing_headers fr_missing_lemmas mismatched_headlines template_stats bad_template_params )

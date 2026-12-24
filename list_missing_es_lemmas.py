@@ -1,8 +1,11 @@
 #!/usr/bin/python3
 
 import csv
+import re
 import sys
 import urllib.parse
+from pathlib import Path
+
 
 from autodooz.fix_es_drae import DraeFixer
 from collections import defaultdict
@@ -54,28 +57,19 @@ noun_form_types = {
 }
 
 
-def has_real_entry(wordlist, title):
-    for word in wordlist.get_words(title):
-        for sense in word.senses:
-            if not sense.gloss.startswith("used in"):
-                return True
-    return False
+def is_only_placeholder(wordlist, title):
+    return all(
+        sense.gloss.startswith("used in")
+        for word in wordlist.get_words(title)
+        for sense in word.senses
+    )
 
-def get_preferred_case(filename):
-    preferred_case = {}
-    seen = set()
-    with open(filename) as infile:
-        for line in infile:
-            word, count = line.strip().split('\t')
-            word_lc = word.lower()
-            if word_lc in seen:
-                continue
-            seen.add(word_lc)
-            if word_lc not in preferred_case:
-                preferred_case[word_lc] = word
-
-    return preferred_case
-
+def is_obsolete(wordlist, title):
+    return all(
+        (sense.qualifier and ("desusado" in sense.qualifier or "obsol" in sense.qualifier))
+        for word in wordlist.get_words(title)
+        for sense in word.senses
+    )
 
 def get_counts(filename):
     counts = {}
@@ -109,33 +103,21 @@ def adjust_counts(counts, wordlist):
         if pos != "n":
             continue
 
-#        if lemma != "palabras":
-#            continue
-
- #       print(lemma,pos)
-
         words = get_entries(wordlist, lemma, pos)
         for word in words:
             genders = parse_genders(getattr(word, "genders", ""))
-  #          print(genders)
 
             if "m-p" in genders or "f-p" in genders:
                 for singular in get_singular_forms(wordlist, lemma, word):
                     key = (singular, pos)
-#                    print(key)
                     if key in counts:
-#                        print("old", counts[(lemma, pos)])
                         counts[(lemma, pos)] = max(0, counts[(lemma, pos)] - counts[key])
-#                        print("new", counts[(lemma, pos)])
 
             if "f" in genders:
                 for masculine in get_masculine_forms(wordlist, lemma, word):
                     key = (masculine, pos)
-#                    print(key)
                     if key in counts:
-#                        print("old", counts[(lemma, pos)])
                         counts[(lemma, pos)] = max(0, counts[(lemma, pos)] - counts[key])
-#                        print("new", counts[(lemma, pos)])
 
 
 
@@ -229,6 +211,16 @@ def get_masculine_forms(wordlist, lemma, word):
     return dict.fromkeys(masculines)
 
 
+def has_lemma(wiki_forms, lemma):
+
+    if wiki_forms.has_lemma(lemma):
+        return True
+
+    if lemma.endswith("r") and wiki_forms.has_form(lemma, "v") and wiki_forms.has_lemma(lemma + "se", "v"):
+        return True
+
+    if lemma.endswith("rse") and wiki_forms.has_form(lemma, "v") and wiki_forms.has_lemma(lemma[:-2], "v"):
+        return True
 
 
 def main():
@@ -238,123 +230,97 @@ def main():
     parser = argparse.ArgumentParser(description="Generate list of missing forms")
     parser.add_argument("--wiki-forms", help="wiktionary allforms list", required=True)
     parser.add_argument("--wiki-data", help="wiktionary data file", required=True)
-    parser.add_argument("--drae-links", help="drae links database", required=True)
+    parser.add_argument("--data", help="common.data file", required=True)
     parser.add_argument("--freq", help="drae frequency list", required=True)
-    parser.add_argument("--counts", help="word count data file", required=True)
-    parser.add_argument("--drae-data", help="drae.data file", required=True)
     parser.add_argument("--ignore", help="lines to ignore")
     parser.add_argument("--min-len", type=int, default=0)
-    parser.add_argument("--min-use", type=int, default=0)
+    parser.add_argument("--limit", help="limit to first N lemmas", type=int, default=0)
     args = parser.parse_args()
 
     wiki_forms = AllForms.from_file(args.wiki_forms)
 
     wiki_words = Wordlist.from_file(args.wiki_data)
-    drae_words = Wordlist.from_file(args.drae_data)
-
-    preferred_case = get_preferred_case(args.counts)
-
-    drae_links, must_link_by_id = DraeFixer.load_links(args.drae_links)
-
+    combined_words = Wordlist.from_file(args.data)
     counts = get_counts(args.freq)
 
     adjust_counts(counts, wiki_words)
-
+    sorted_lemmas = [lemma for (lemma,pos),_ in sorted(counts.items(), key=lambda x: x[1], reverse=True)]
 
     res = []
-    res.append("<!--IGNORE (any items inside this comment block will be excluded from the report when this page is refreshed)")
-    ignore_lines = set()
+    res.append("<!--IGNORE-->")
+    ignore_lemmas = set()
     if args.ignore:
         with open(args.ignore) as infile:
             for line in infile:
                 line = line.rstrip()
                 res.append(line)
-                if line.startswith(":"):
-                    ignore_lines.add(line)
-    res.append("-->\n")
+                if line.startswith(": [["):
+                    m = re.match(r": \[\[(.*?)\]\]:", line)
+                    if m:
+                        ignore_lemmas.add(m.group(1))
+    res.append("<!--/IGNORE-->\n")
 
+    res.append("""\
+==Missing lemmas==\
+""")
+
+    count = 0
     results = []
     prev = None
-    for word in drae_words.iter_all_words():
-        if (word.word, word.pos) == prev:
+    for lemma in sorted_lemmas:
+
+        # drae lemma may be in the form "dar (la) pelota [a alguien]" which would expand to two
+        # wiki lemmas: ["dar la pelota", "dar pelota"]
+        full_lemmas = get_forms(lemma) if ("(" in lemma or "[" in lemma)  else [lemma]
+
+        wiki_lemmas = [] # target, display text
+        for l in full_lemmas:
+            if args.min_len and len(l) < args.min_len:
+                continue
+            if l in ignore_lemmas:
+                print("IGNORE", l, file=sys.stderr)
+                continue
+
+            target = l[1:-1] if l.startswith("¿") and l.endswith("?") else l
+            wiki_lemmas.append((target, l))
+
+        if not wiki_lemmas:
             continue
-        prev = (word.word, word.pos)
-        count_lemma = word.word.replace("[", "").replace("]", "")
-        count = int(counts.get((count_lemma, word.pos), 0))
 
-        for lemma in get_forms(word.word):
-            #print((word.word, word.pos), count, get_forms(word.word),  file=sys.stderr)
-    #        print(word.word, count)
-    #        exit()
-            if args.min_use and count < args.min_use:
-                continue
+        # pass if we have coverage for at least one form
+        if any(has_lemma(wiki_forms, l) for l,_ in wiki_lemmas):
+            continue
 
-            if wiki_forms.has_lemma(lemma):
-                continue
+        if is_only_placeholder(combined_words, lemma):
+            print("Skipping placeholder", lemma, file=sys.stderr)
+            continue
 
-            if lemma.endswith("r") and wiki_forms.has_form(lemma, "v") and wiki_forms.has_lemma(lemma + "se", "v"):
-                continue
-
-            if lemma.endswith("rse") and wiki_forms.has_form(lemma, "v") and wiki_forms.has_lemma(lemma[:-2], "v"):
-                continue
-
-            if args.min_len and all(len(f.split()) < args.min_len for f in forms):
-                continue
-
-            if not has_real_entry(drae_words, lemma):
-                print("Skipping placeholder", lemma, file=sys.stderr)
-                continue
-
-            clean_lemma = lemma.replace("[", "").replace("]", "")
-            targets = drae_links.get(clean_lemma)
-
-            if "hijo de Dios" in clean_lemma:
-                print("XXXXX", (count,lemma,targets, word.word, get_forms(word.word)), file=sys.stderr)
-
-            if not targets:
-                print("No link", lemma, file=sys.stderr)
-            else:
-                results.append((count, lemma, targets))
-
-    results.sort(key=lambda x: (x[0]*-1, x[1]))
-
-    total = 0
-    for count, lemma, targets in results:
-
-        if " " not in lemma:
-            alt_case = preferred_case.get(lemma, lemma)
-            if alt_case != lemma:
-                #print("Skipping alt-case", lemma, alt_case, file=sys.stderr)
-                continue
+        if is_obsolete(combined_words, lemma):
+            print("Skipping obsolete", lemma, file=sys.stderr)
+            continue
 
         links = []
-        for target in sorted(set(targets)):
+        for word in combined_words.get_words(lemma):
+            if word._src not in links:
+                links.append(word._src)
+        dict_links = ', '.join(links)
 
-            link_id = must_link_by_id.get(target)
-            if link_id:
-                url_target = f"https://dle.rae.es/{link_id}"
-                links.append(f"[{url_target} {target}]")
-            else:
-                url_target = "https://dle.rae.es/" + urllib.parse.quote(target)
-                links.append(f"[{url_target} {target}]")
+        links = []
+        for target, text in wiki_lemmas:
+            wiki_link = f"[[{target}|{text}]]" if target != text else f"[[{target}]]"
+            links.append(wiki_link)
+        wiki_links = ', '.join(links)
 
-        wiki_links = []
-        if lemma.startswith("¿") and lemma.endswith("?"):
-            wiki_links.append("¿[[" + lemma[1:-1] + "]]?")
-        else:
-            wiki_links.append(f"[[{lemma}]]")
+        line = f": {wiki_links}: {dict_links}"
+        res.append(line)
+        #print(lemma, lemmas, drae_targets, damer_targets, file=sys.stderr)
+        #print(line, file=sys.stderr)
 
-        drae = ', '.join(links)
-        wiki = ', '.join(wiki_links)
+        count += 1
+        if args.limit and count >= args.limit:
+            break
 
-        line = f": {wiki}: {drae}"
-        if line not in ignore_lines:
-            res.append(line)
-            total += 1
-        else:
-            print("dup", line, (count, lemma, targets), file=sys.stderr)
-
-    res.insert(0,f"({total} entries); used at least {args.min_use} times in Google Ngram corpus 2010-2019, sorted by frequency of use")
+    res.insert(0,f"(top {count} missing lemmas); sorted by number of uses in Google Ngram corpus 1950-2019")
     for line in res:
         print(line)
 
