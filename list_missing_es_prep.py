@@ -150,19 +150,19 @@ def main():
     wiki_forms = AllForms.from_file(args.allforms)
 
     res = []
-    res.append("\n<!--IGNORE (any items inside this comment block will be excluded from the report when this page is refreshed)")
-    ignore_items = set()
+    res.append("<!--IGNORE-->")
+    ignore_lemmas = set()
     if args.ignore:
         with open(args.ignore) as infile:
             for line in infile:
                 line = line.rstrip()
                 res.append(line)
+
                 if line.startswith(";[["):
                     m = re.match(r";\[\[(.*?)\]\] (.*)", line)
                     if m:
                         ignore_items.add((m.group(1), m.group(2)))
-    res.append("-->")
-
+    res.append("<!--/IGNORE-->\n")
 
     wiktionary_uses, wiktionary_lemmas = get_wiktionary_data(args.objs)
     dictionary_uses, dictionary_lemmas, dictionary_details = get_dictionary_data(
@@ -184,20 +184,7 @@ def main():
     #for lemma, prep in sorted(wiktionary_only):
     #    print(f"{lemma}\t{prep}")
 
-    res.append("""\
-Example {{tl|+obj}} uses:
-:{{demo|fmt=i|<nowiki>{{+obj|es|:a<someone>}}</nowiki>}}
-:{{demo|fmt=i|<nowiki>{{+obj|es|:a<something>}}</nowiki>}}
-:{{demo|fmt=i|<nowiki>{{+obj|es|:con}}</nowiki>}}
-:{{demo|fmt=i|<nowiki>{{+obj|es|:a/:con<to>|:de<about, of>}}</nowiki>}}
-:{{demo|fmt=i|<nowiki>{{+obj|es|:de<about something>}}</nowiki>}}
-:{{demo|fmt=i|<nowiki>{{+obj|es|:por/:como}}</nowiki>}}
-:{{demo|fmt=i|<nowiki>{{+obj|es|:para<for>}}</nowiki>}}
-:{{demo|fmt=i|<nowiki>{{+obj|es|:de(inf)<doing something>}}</nowiki>}}
-:{{demo|fmt=i|<nowiki>{{+obj|es|:de<from> / :desde<from> + :a<to> / :para<to, toward> / :hacia<toward>}}</nowiki>}}
-
-==Missing +obj senses==\
-""")
+    res.append("==Missing +obj senses==")
     missing_uses = dictionary_uses - wiktionary_uses
     count = 0
     prev_lemma = None
