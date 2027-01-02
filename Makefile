@@ -19,8 +19,7 @@ endif
 ALWAYS := 
 
 BASE_URL := https://dumps.wikimedia.org/other/mediawiki_content_current/enwiktionary/
-DATETAG_PRETTY := 2026-12-01
-#DATETAG_PRETTY := $(shell curl -s $(BASE_URL) | grep '>[0-9-]*/<' | tail -1 | cut -b 10-19)
+DATETAG_PRETTY := $(shell curl -s $(BASE_URL) | grep '>[0-9-]*/<' | tail -1 | cut -b 10-19)
 DATETAG := $(subst -,,$(DATETAG_PRETTY))
 
 SPANISH_DATA := ../spanish_data
@@ -248,25 +247,6 @@ $(LIST)fr_missing_lemmas: $(BUILDDIR)/fr-en.enwikt.lemmas $(BUILDDIR)/fr-en.enwi
 
 >   $(PUT) -textonly -force "-title:$$DEST" -file:$@.wiki -summary:"Updated with $(DATETAG_PRETTY) data"
 >   $(RM) $@.formonly $@.wiki.base
->   mv $@.wiki $@
-
-$(LIST)es_missing_lemmas: $(BUILDDIR)/es-en.enwikt.lemmas $(BUILDDIR)/es-es.drae.lemmas $(BUILDDIR)/es-es.drae.sortorder $(BUILDDIR)/es-en.enwikt.pages
->   @echo "Running $@..."
->   DEST="User:JeffDoozan/lists/es_forms_with_drae_lemmata"
->   SUMMARY="Spanish entries where we have forms but the DRAE has a lemma"
-
->   comm -23 $(BUILDDIR)/es-en.enwikt.pages $(BUILDDIR)/es-en.enwikt.lemmas > $@.formonly
->   comm -12 $@.formonly $(BUILDDIR)/es-es.drae.lemmas > $@.sorted_az
->   $(WIKISORT) $(BUILDDIR)/es-es.drae.sortorder $@.sorted_az \
->   | awk '{print "; [["$$0"#Spanish|"$$0"]] [https://dle.rae.es/"$$0" drae]"}'\
->   > $@.wiki.base
-
->   COUNT=`wc -l $@.wiki.base | cut -d " " -f 1`
->   echo "$$SUMMARY as of $(DATETAG_PRETTY) ($$COUNT entries); sorted by lemma frequency" > $@.wiki
->   cat $@.wiki.base >> $@.wiki
-
->   echo $(PUT) -textonly -force "-title:$$DEST" -file:$@.wiki -summary:"Updated with $(DATETAG_PRETTY) data"
->   $(RM) $@.formonly $@.sorted_az $@.wiki.base
 >   mv $@.wiki $@
 
 $(LIST)es_missing_ety: $(BUILDDIR)/es-es.drae.with_etymology $(BUILDDIR)/es-en.enwikt.lemmas_without_etymology $(BUILDDIR)/es-en.enwikt.sortorder
