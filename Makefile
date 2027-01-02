@@ -18,9 +18,12 @@ endif
 #ALWAYS := -always
 ALWAYS := 
 
-BASE_URL := https://dumps.wikimedia.org/other/mediawiki_content_current/enwiktionary/
-DATETAG_PRETTY := $(shell curl -s $(BASE_URL) | grep '>[0-9-]*/<' | tail -1 | cut -b 10-19)
-DATETAG := $(subst -,,$(DATETAG_PRETTY))
+DATETAG := $(shell curl -s https://dumps.wikimedia.org/enwiktionary/ | grep '>[0-9]*/<' | cut -b 10-17 | tail -1)
+DATETAG_PRETTY := $(shell date --date="$(DATETAG)" +%Y-%m-%d)
+
+#BASE_URL := https://dumps.wikimedia.org/other/mediawiki_content_current/enwiktionary/
+#DATETAG_PRETTY := $(shell curl -s $(BASE_URL) | grep '>[0-9-]*/<' | tail -1 | cut -b 10-19)
+#DATETAG := $(subst -,,$(DATETAG_PRETTY))
 
 SPANISH_DATA := ../spanish_data
 DRAEDATA := ../drae_data
