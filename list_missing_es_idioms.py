@@ -153,17 +153,20 @@ def main():
     drae_links, must_link_by_id = DraeFixer.load_links(args.drae_links)
 
     res = []
-    res.append("\n<!--IGNORE (any items inside this comment block will be excluded from the report when this page is refreshed)")
+    res.append("<!--IGNORE-->")
     ignore_items = set()
     if args.ignore:
         with open(args.ignore) as infile:
             for line in infile:
                 line = line.rstrip()
                 res.append(line)
-                m = re.match(r": \[\[(.*?)\]\]", line)
-                if m:
-                    ignore_items.add(m.group(1))
-    res.append("-->")
+
+                if line.startswith(": [["):
+                    m = re.match(r": \[\[(.*?)\]\]", line)
+                    if m:
+                        ignore_items.add(m.group(1))
+
+    res.append("<!--/IGNORE-->\n")
 
     lemma_ids = {}
     with open(args.lemmas) as infile:

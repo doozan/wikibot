@@ -254,8 +254,8 @@ def main():
             for line in infile:
                 line = line.rstrip()
                 res.append(line)
-                if line.startswith(": [["):
-                    m = re.match(r": \[\[(.*?)\]\]:", line)
+                if line.startswith("; [["):
+                    m = re.match(r"; \[\[(.*?)\]\]:", line)
                     if m:
                         ignore_lemmas.add(m.group(1))
     res.append("<!--/IGNORE-->\n")
@@ -311,7 +311,7 @@ def main():
             links.append(wiki_link)
         wiki_links = ', '.join(links)
 
-        line = f": {wiki_links}: {dict_links}"
+        line = f"; {wiki_links}: {dict_links}"
         res.append(line)
         #print(lemma, lemmas, drae_targets, damer_targets, file=sys.stderr)
         #print(line, file=sys.stderr)

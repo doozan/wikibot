@@ -151,7 +151,7 @@ def main():
 
     res = []
     res.append("<!--IGNORE-->")
-    ignore_lemmas = set()
+    ignore_items = set()
     if args.ignore:
         with open(args.ignore) as infile:
             for line in infile:

@@ -27,6 +27,7 @@ DATETAG_PRETTY := $(shell date --date="$(DATETAG)" +%Y-%m-%d)
 
 SPANISH_DATA := ../spanish_data
 DRAEDATA := ../drae_data
+COMBINED := ../combined
 BUILDDIR := $(SPANISH_DATA)/$(DATETAG_PRETTY)
 PYENV := $(BUILDDIR)/python
 PYPATH := PYTHONPATH=$(PYENV)
@@ -60,7 +61,7 @@ LIST_SECTION_HEADER_ERRORS := $(PYPATH) ./list_section_header_errors.py
 LIST_SECTION_ORDER_ERRORS := $(PYPATH) ./list_section_order_errors.py
 LIST_SECTION_LEVEL_ERRORS := $(PYPATH) ./list_section_level_errors.py
 LIST_DRAE_ERRORS := $(PYPATH) ./list_drae_errors.py
-LIST_MISSING_LEMMAS := $(PYPATH) ./list_missing_lemmas.py
+LIST_MISSING_LEMMAS := $(PYPATH) ./list_missing_es_lemmas.py
 LIST_DRAE_MISMATCHED_GENDERS := $(PYPATH) ./list_drae_mismatched_genders.py
 LIST_ES_FORM_OVERRIDES := $(PYPATH) ./list_es_form_overrides.py
 LIST_BARE_QUOTES := $(PYPATH) ./list_bare_quotes.py
@@ -91,7 +92,7 @@ LIST_SECTIONLIST_ERRORS := $(PYPATH) ./list_sectionlist_parser_errors.py
 LIST_MISSING_PREP := $(PYPATH) ./list_missing_es_prep.py
 LIST_MISSING_IDIOMS := $(PYPATH) ./list_missing_es_idioms.py
 
-EXTERNAL := ..
+EXTERNAL := ../..
 PUT := $(PYPATH) $(EXTERNAL)/put.py
 FUN_REPLACE := $(PYPATH) $(EXTERNAL)/fun_replace.py
 TLFI_LEMMAS := $(EXTERNAL)/tlfi.lemmas
@@ -302,8 +303,8 @@ $(LIST)es_missing_lemmas: $(BUILDDIR)/es-en.enwikt.allforms.csv
 >       --min-len 3 \
 >       --wiki-forms $(BUILDDIR)/es-en.enwikt.allforms.csv \
 >       --wiki-data $(BUILDDIR)/es-en.enwikt.data \
->       --data $(DRAEDATA)/combined.data \
->       --freq $(DRAEDATA)/combined.freq.tsv \
+>       --data $(COMBINED)/combined.data \
+>       --freq $(COMBINED)/combined.freq.tsv \
 >       --ignore $@.ignore \
 >       > $@.wiki.base
 >
